@@ -1090,170 +1090,6 @@ export function DepartureBoardModal({
             </button>
           </div>
 
-          {passingLines.length > 0 && (
-            <div style={{ position: 'relative' }}>
-              <button
-                type="button"
-                className={`mp-pid-lang-btn ${ttsPickerOpen ? 'is-active' : ''}`}
-                onClick={() => {
-                  setLinePickerOpen(false);
-                  setTtsPickerOpen((v) => !v);
-                }}
-                title={
-                  boardLang === 'th'
-                    ? 'เลือกดู TTS ของคันรถแยกตามสาย/ขบวน'
-                    : 'Open Vehicle TTS by line/train'
-                }
-                style={{ fontWeight: 800, letterSpacing: '0.03em' }}
-              >
-                TTS
-              </button>
-              {ttsPickerOpen && (
-                <div
-                  role="menu"
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 6px)',
-                    left: 0,
-                    zIndex: 80,
-                    minWidth: 220,
-                    maxHeight: 280,
-                    overflowY: 'auto',
-                    padding: 6,
-                    borderRadius: 10,
-                    border: '1px solid rgba(148,163,184,0.28)',
-                    background: '#0f172a',
-                    boxShadow: '0 14px 32px rgba(0,0,0,0.45)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 4,
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      color: '#94a3b8',
-                      padding: '2px 6px',
-                      borderBottom: '1px solid rgba(148,163,184,0.16)',
-                      marginBottom: 2,
-                    }}
-                  >
-                    {boardLang === 'th' ? 'เลือกขบวน/สายเพื่อดู TTS' : 'Select line / train TTS'}
-                  </div>
-                  {passingLines.flatMap((ln) => {
-                    const orderedIds = getLineStationIds(ln);
-                    const lastIdx = Math.max(0, orderedIds.length - 1);
-                    const lnName =
-                      (boardLang === 'th' ? ln.nameTh : ln.nameEn) || ln.code || ln.id;
-                    const trips = ln.customTrips && ln.customTrips.length > 0 ? ln.customTrips : null;
-                    if (trips) {
-                      return trips.map((tr) => (
-                        <button
-                          key={`${ln.id}_${tr.id}`}
-                          type="button"
-                          onClick={() => {
-                            setTtsPickerOpen(false);
-                            setSelectedVehicleTts({
-                              snapshot: {
-                                key: `${ln.id}__trip_${tr.id}`,
-                                lineId: ln.id,
-                                mode: ln.mode,
-                                coord: station.coordinates,
-                                goingForward: tr.direction !== 'return',
-                                u: 0,
-                                startIdx: 0,
-                                endIdx: lastIdx,
-                                tripId: tr.id,
-                                tripLabel: tr.label || lnName,
-                                departTime: tr.departTime,
-                                arriveTime: tr.arriveTime,
-                                delayMinutes: tr.delayMinutes,
-                              },
-                              tripId: tr.id,
-                              previewMode: true,
-                            });
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            width: '100%',
-                            padding: '6px 8px',
-                            border: 'none',
-                            borderRadius: 6,
-                            background: 'rgba(255,255,255,0.04)',
-                            color: '#f8fafc',
-                            fontSize: 12,
-                            textAlign: 'left',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <span
-                            className={ln.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
-                            style={getLineBadgeStyle(ln.color)}
-                          >
-                            {ln.routeNumber || ln.code || '•'}
-                          </span>
-                          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {tr.label || lnName} ({tr.departTime})
-                          </span>
-                        </button>
-                      ));
-                    }
-                    return [
-                      <button
-                        key={ln.id}
-                        type="button"
-                        onClick={() => {
-                          setTtsPickerOpen(false);
-                          setSelectedVehicleTts({
-                            snapshot: {
-                              key: `${ln.id}__preview`,
-                              lineId: ln.id,
-                              mode: ln.mode,
-                              coord: station.coordinates,
-                              goingForward: true,
-                              u: 0,
-                              startIdx: 0,
-                              endIdx: lastIdx,
-                              tripLabel: lnName,
-                            },
-                            previewMode: true,
-                          });
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          width: '100%',
-                          padding: '6px 8px',
-                          border: 'none',
-                          borderRadius: 6,
-                          background: 'rgba(255,255,255,0.04)',
-                          color: '#f8fafc',
-                          fontSize: 12,
-                          textAlign: 'left',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <span
-                          className={ln.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
-                          style={getLineBadgeStyle(ln.color)}
-                        >
-                          {ln.routeNumber || ln.code || '•'}
-                        </span>
-                        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {lnName}
-                        </span>
-                      </button>,
-                    ];
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
           {viewMode === 'led' ? (
             <div className="mp-pid-dir-tabs">
               <button
@@ -1294,6 +1130,203 @@ export function DepartureBoardModal({
               >
                 {boardLang === 'th' ? 'ขาเข้า' : 'Arrivals'}
               </button>
+            </div>
+          )}
+
+          {passingLines.length > 0 && (
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className={`mp-pid-lang-btn ${ttsPickerOpen ? 'is-active' : ''}`}
+                onClick={() => {
+                  setLinePickerOpen(false);
+                  setTtsPickerOpen((v) => !v);
+                }}
+                title={
+                  boardLang === 'th'
+                    ? 'เลือกขบวน / สาย เพื่อดูตารางเวลา'
+                    : 'Select train / line to view timetable'
+                }
+                style={{ fontWeight: 800, letterSpacing: '0.03em' }}
+              >
+                TTS
+              </button>
+              {ttsPickerOpen && (
+                <div
+                  role="menu"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    right: 0,
+                    zIndex: 80,
+                    minWidth: 232,
+                    maxWidth: 300,
+                    maxHeight: 240,
+                    overflowY: 'auto',
+                    WebkitOverflowScrolling: 'touch',
+                    padding: 6,
+                    borderRadius: 10,
+                    border: '1px solid rgba(148,163,184,0.28)',
+                    background: '#0f172a',
+                    boxShadow: '0 14px 32px rgba(0,0,0,0.45)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: '#94a3b8',
+                      padding: '2px 6px 5px',
+                      borderBottom: '1px solid rgba(148,163,184,0.16)',
+                      marginBottom: 2,
+                    }}
+                  >
+                    {boardLang === 'th'
+                      ? 'เลือกขบวน / สาย เพื่อดูตารางเวลา'
+                      : 'Select train / line to view timetable'}
+                  </div>
+                  {passingLines.flatMap((ln) => {
+                    const orderedIds = getLineStationIds(ln);
+                    const lastIdx = Math.max(0, orderedIds.length - 1);
+                    const rawFracs = computeStationFracs(ln, stations, 0, lastIdx);
+                    const stIdx = orderedIds.indexOf(station.id);
+                    const stationU = stIdx >= 0 ? (rawFracs[stIdx] ?? 0) : 0;
+                    const defaultDirForward =
+                      viewMode === 'tts'
+                        ? ttsDirFilter !== 'return'
+                        : direction !== 'arrivals';
+                    const lnName =
+                      (boardLang === 'th' ? ln.nameTh : ln.nameEn) || ln.code || ln.id;
+                    const trips =
+                      ln.customTrips && ln.customTrips.length > 0 ? ln.customTrips : null;
+                    if (trips) {
+                      return trips.map((tr) => {
+                        const isFwd = tr.direction !== 'return';
+                        return (
+                          <button
+                            key={`${ln.id}_${tr.id}`}
+                            type="button"
+                            onClick={() => {
+                              setTtsPickerOpen(false);
+                              setSelectedVehicleTts({
+                                snapshot: {
+                                  key: `${ln.id}__trip_${tr.id}`,
+                                  lineId: ln.id,
+                                  mode: ln.mode,
+                                  coord: station.coordinates,
+                                  goingForward: isFwd,
+                                  u: stationU,
+                                  startIdx: 0,
+                                  endIdx: lastIdx,
+                                  stationFracs: rawFracs,
+                                  tripId: tr.id,
+                                  tripLabel: tr.label || lnName,
+                                  departTime: tr.departTime,
+                                  arriveTime: tr.arriveTime,
+                                  delayMinutes: tr.delayMinutes,
+                                },
+                                tripId: tr.id,
+                                previewMode: false,
+                              });
+                            }}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 8,
+                              width: '100%',
+                              padding: '6px 8px',
+                              border: 'none',
+                              borderRadius: 6,
+                              background: 'rgba(255,255,255,0.04)',
+                              color: '#f8fafc',
+                              fontSize: 12,
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <span
+                              className={ln.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                              style={getLineBadgeStyle(ln.color)}
+                            >
+                              {ln.routeNumber || ln.code || '•'}
+                            </span>
+                            <span
+                              style={{
+                                minWidth: 0,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {tr.label || lnName}
+                            </span>
+                          </button>
+                        );
+                      });
+                    }
+                    return [
+                      <button
+                        key={ln.id}
+                        type="button"
+                        onClick={() => {
+                          setTtsPickerOpen(false);
+                          setSelectedVehicleTts({
+                            snapshot: {
+                              key: `${ln.id}__station_${station.id}`,
+                              lineId: ln.id,
+                              mode: ln.mode,
+                              coord: station.coordinates,
+                              goingForward: defaultDirForward,
+                              u: stationU,
+                              startIdx: 0,
+                              endIdx: lastIdx,
+                              stationFracs: rawFracs,
+                              tripLabel: lnName,
+                            },
+                            previewMode: false,
+                          });
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          width: '100%',
+                          padding: '6px 8px',
+                          border: 'none',
+                          borderRadius: 6,
+                          background: 'rgba(255,255,255,0.04)',
+                          color: '#f8fafc',
+                          fontSize: 12,
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <span
+                          className={ln.routeNumber ? 'mp-line-num-circle is-xs' : 'mp-wf-code'}
+                          style={getLineBadgeStyle(ln.color)}
+                        >
+                          {ln.routeNumber || ln.code || '•'}
+                        </span>
+                        <span
+                          style={{
+                            minWidth: 0,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {lnName}
+                        </span>
+                      </button>,
+                    ];
+                  })}
+                </div>
+              )}
             </div>
           )}
 

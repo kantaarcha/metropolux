@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.47.4';
-export const CURRENT_PATCH = 'PATCH 47E';
+export const APP_VERSION = 'v0.48.0';
+export const CURRENT_PATCH = 'PATCH 48A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 48A',
+    version: 'v0.48.0',
+    titleTh: 'จัดปุ่ม TTS หลังแท็บขาออก/ขาเข้า, ย่อรายการแบบ scroll ไม่มีวงเล็บเวลา และทำ TTS มืดสถานีที่ผ่านมาตามสถานีจริงทั้งรถไฟและรถไฟฟ้า',
+    titleEn: 'Repositioned TTS picker after direction tabs, removed time suffix, added scroll cap & station-aware dimming for trains and metro',
+    notesTh: [
+      'ย้ายปุ่ม TTS ไปวางข้างหลังปุ่ม ขาออก / ขาเข้า และเปลี่ยนหัวข้อด้านในเป็น “เลือกขบวน / สาย เพื่อดูตารางเวลา”',
+      'ลบวงเล็บเวลาออกจากชื่อขบวนในเมนู TTS และจำกัดความสูงแบบ scroll (maxHeight: 240px) เพื่อไม่ให้รายการลากยาว',
+      'ปรับให้การเปิด TTS จากจอสถานีส่งตำแหน่งสถานีจริง (u), ทิศทาง (goingForward) และ stationFracs โดยปิด previewMode เพื่อให้สถานีที่ผ่านมาตามทิศทางรถไฟ/รถไฟฟ้ามืดลงเหมือน TTS ใน Following Card',
+    ],
+    notesEn: [
+      'Moved the TTS picker button after the Departures / Arrivals tabs and updated its header to "Select train / line to view timetable"',
+      'Removed departure time parentheses from trip names in the TTS picker and capped list height with scrolling (maxHeight: 240px)',
+      'Passed real station position (u), direction (goingForward), and stationFracs with previewMode=false so passed stations dim accurately for both trains and metro just like the Following Card TTS',
+    ],
+  },
   {
     patch: 'PATCH 47E',
     version: 'v0.47.4',
