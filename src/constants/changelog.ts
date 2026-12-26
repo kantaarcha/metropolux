@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.48.0';
-export const CURRENT_PATCH = 'PATCH 48A';
+export const APP_VERSION = 'v0.48.1';
+export const CURRENT_PATCH = 'PATCH 47F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 47F',
+    version: 'v0.48.1',
+    titleTh: 'เปลี่ยนขีด (-) เป็นขีดยาว (—) ในช่องถึง/ออกของสถานีต้นทาง–ปลายทางบนตารางเต็มระบบ',
+    titleEn: 'Replaced hyphen (-) with em dash (—) for origin/terminus arrival and departure cells in Full System view',
+    notesTh: [
+      'เปลี่ยนเครื่องหมายขีดสั้น (-) เป็นขีดยาว (—) ในคอลัมน์ ถึง และ ออก เมื่อสถานีนั้นเป็นต้นทาง ปลายทาง หรือผ่านไม่จอด ในหน้าต่างเต็มระบบ LED',
+    ],
+    notesEn: [
+      'Changed "-" to em dash "—" in the ARR and DEP columns for origin, terminus, and pass-through rows in the Full System board view',
+    ],
+  },
   {
     patch: 'PATCH 48A',
     version: 'v0.48.0',

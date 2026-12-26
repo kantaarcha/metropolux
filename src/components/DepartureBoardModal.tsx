@@ -817,8 +817,8 @@ export function DepartureBoardModal({
             dirKey,
             isOriginHere,
             isTerminusHere,
-            schedArr: isOriginHere ? '-' : formatClockHHMM(schedArrMin),
-            schedDep: isPassThrough || isTerminusHere ? '-' : formatClockHHMM(schedDepMin),
+            schedArr: isOriginHere ? '—' : formatClockHHMM(schedArrMin),
+            schedDep: isPassThrough || isTerminusHere ? '—' : formatClockHHMM(schedDepMin),
             dwellMin,
             actualArr: !isOriginHere && arrDelta !== 0 ? formatClockHHMM(actArrMin) : undefined,
             actualDep:
