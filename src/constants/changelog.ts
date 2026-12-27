@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.6';
-export const CURRENT_PATCH = 'PATCH 50G';
+export const APP_VERSION = 'v0.50.7';
+export const CURRENT_PATCH = 'PATCH 50H';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50H',
+    version: 'v0.50.7',
+    titleTh: 'การ์ดสถานี (Station Click Card) กรองจุดเชื่อมตามประเภทเดียวกันอย่างเข้มงวด',
+    titleEn: 'Strict same-mode transfer filtering inside Station Click Card',
+    notesTh: [
+      'สถานีรถไฟฟ้าที่เป็นสถานีเชื่อมหรือมีทางเชื่อมเดินเท้า จะไม่แสดงการเชื่อมไปยังสายรถไฟใน Station Card อีกต่อไป (แม้สถานีนั้นจะมีโหมดเดียวก็ตาม)',
+      'สถานีรถไฟยังคงไม่แสดงการเชื่อมไปยังสถานี/สายรถไฟฟ้าเช่นเดิม',
+    ],
+    notesEn: [
+      'Filtered StationCard transfer links and pills strictly by effectiveHeroMode so metro stations never display train connections even when single-mode',
+      'Train stations continue to hide metro connections',
+    ],
+  },
   {
     patch: 'PATCH 50G',
     version: 'v0.50.6',

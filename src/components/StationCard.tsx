@@ -148,7 +148,7 @@ export function StationCard() {
         if (otherLines.length === 0) return modeFilteredLines.length > 0;
         const allowedLines = otherLines.filter((ol) => modeFilters[ol.mode] !== false);
         if (allowedLines.length === 0) return false;
-        if (availableHeroModes.length >= 2 && effectiveHeroMode) {
+        if (effectiveHeroMode) {
           return allowedLines.some((ol) => ol.mode === effectiveHeroMode);
         }
         return true;
@@ -923,9 +923,7 @@ export function StationCard() {
                 const otherLines = getLinesStoppingStation(lines, otherId).filter(
                   (ol) =>
                     modeFilters[ol.mode] !== false &&
-                    (availableHeroModes.length < 2 ||
-                      !effectiveHeroMode ||
-                      ol.mode === effectiveHeroMode)
+                    (!effectiveHeroMode || ol.mode === effectiveHeroMode)
                 );
                 if (otherLines.length === 0) {
                   return [
