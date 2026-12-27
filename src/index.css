@@ -1,6 +1,9 @@
 :root {
   --font-sans: 'Google Sans', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     sans-serif;
+  --font-th: var(--font-sans);
+  --font-en: var(--font-sans);
+  --font-meta: var(--font-sans);
 }
 
 :root[data-font='noto-sans-thai-looped'] {
@@ -9,6 +12,14 @@
 
 :root[data-font='browallia-new'] {
   --font-sans: 'Browallia New', 'BrowalliaUPC', 'Noto Sans Thai Looped', 'Google Sans', sans-serif;
+}
+
+:root[data-font='graphik-th'] {
+  --font-sans: 'Graphik TH', 'Graphik Thai', 'Noto Sans Thai', 'Google Sans', sans-serif;
+}
+
+:root[data-font='saochingcha'] {
+  --font-sans: 'Saochingcha', 'Sao Chingcha', 'Noto Sans Thai', 'Google Sans', sans-serif;
 }
 
 :root {

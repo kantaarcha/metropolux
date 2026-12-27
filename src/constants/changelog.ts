@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.49.2';
-export const CURRENT_PATCH = 'PATCH 49C';
+export const APP_VERSION = 'v0.49.3';
+export const CURRENT_PATCH = 'PATCH 49D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 49D',
+    version: 'v0.49.3',
+    titleTh: 'เพิ่มฟอนต์ Graphik TH / Saochingcha และหน้าลองปรับฟอนต์แยกไทย–อังกฤษ–กำกับพร้อมสถานีตัวอย่าง',
+    titleEn: 'Added Graphik TH & Saochingcha fonts plus interactive Font Studio with live station preview',
+    notesTh: [
+      'เพิ่มตัวเลือกฟอนต์ Graphik TH (Regular / Bold) และ Saochingcha (Regular / Bold) โดยคง Google Sans เป็นค่าเริ่มต้น',
+      'เพิ่มหน้าลองปรับฟอนต์ (FontPreviewModal) เข้าถึงได้จากหน้าการตั้งค่า สามารถปรับฟอนต์แยกส่วน ไทย (ใหญ่) / อังกฤษ (รอง) / กำกับ (เล็ก) พร้อมป้ายสถานีตัวอย่างที่แก้ข้อความลองดูได้ทันที',
+    ],
+    notesEn: [
+      'Added Graphik TH (Regular / Bold) and Saochingcha (Regular / Bold) font options while keeping Google Sans as default',
+      'Added FontPreviewModal accessible from SettingsModal to customize Thai (large), English (secondary), and caption (small) fonts independently with an editable live station signboard preview',
+    ],
+  },
   {
     patch: 'PATCH 49C',
     version: 'v0.49.2',

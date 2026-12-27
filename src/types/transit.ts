@@ -22,7 +22,12 @@ export type MapTheme = 'light' | 'dark';
 
 export type MapStyle = 'light' | 'dark' | 'satellite';
 
-export type AppFontFamily = 'google-sans' | 'noto-sans-thai-looped' | 'browallia-new';
+export type AppFontFamily =
+  | 'google-sans'
+  | 'noto-sans-thai-looped'
+  | 'browallia-new'
+  | 'graphik-th'
+  | 'saochingcha';
 
 export type LngLat = [number, number];
 

@@ -10,6 +10,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { FullscreenToolbar } from './components/FullscreenToolbar';
 import { TimetableModal } from './components/TimetableModal';
 import { ChangelogModal } from './components/ChangelogModal';
+import { getFontCssStack } from './components/FontPreviewModal';
 import { SearchModal } from './components/SearchModal';
 import { VehicleFollowCard } from './components/VehicleFollowCard';
 import { MobileBottomNav, type MobileSheetMode } from './components/MobileBottomNav';
@@ -25,6 +26,9 @@ export function App() {
   const theme = useTransitStore((s) => s.theme);
   const uiScale = useTransitStore((s) => s.uiScale);
   const fontFamily = useTransitStore((s) => s.fontFamily);
+  const fontFamilyTh = useTransitStore((s) => s.fontFamilyTh);
+  const fontFamilyEn = useTransitStore((s) => s.fontFamilyEn);
+  const fontFamilyMeta = useTransitStore((s) => s.fontFamilyMeta);
   const appearancePreset = useTransitStore((s) => s.appearancePreset);
   const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
   const customAccentColor = useTransitStore((s) => s.customAccentColor);
@@ -105,8 +109,12 @@ export function App() {
   }, [uiScale, triggerMapResize]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-font', fontFamily || 'google-sans');
-  }, [fontFamily]);
+    const root = document.documentElement;
+    root.setAttribute('data-font', fontFamily || 'google-sans');
+    root.style.setProperty('--font-th', getFontCssStack(fontFamilyTh || fontFamily));
+    root.style.setProperty('--font-en', getFontCssStack(fontFamilyEn || fontFamily));
+    root.style.setProperty('--font-meta', getFontCssStack(fontFamilyMeta || fontFamily));
+  }, [fontFamily, fontFamilyTh, fontFamilyEn, fontFamilyMeta]);
 
   useEffect(() => {
     const root = document.documentElement;

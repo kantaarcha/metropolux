@@ -123,6 +123,9 @@ interface TransitState {
   speedUnit: 'kmh' | 'mph';
   uiScale: number;
   fontFamily: AppFontFamily;
+  fontFamilyTh: AppFontFamily;
+  fontFamilyEn: AppFontFamily;
+  fontFamilyMeta: AppFontFamily;
   appearancePreset: AppearancePresetId;
   customPrimaryColor: string;
   customAccentColor: string;
@@ -153,6 +156,11 @@ interface TransitState {
   setSpeedUnit: (unit: 'kmh' | 'mph') => void;
   setUiScale: (scale: number) => void;
   setFontFamily: (font: AppFontFamily) => void;
+  setFontFamilyRoles: (roles: {
+    th?: AppFontFamily;
+    en?: AppFontFamily;
+    meta?: AppFontFamily;
+  }) => void;
   setAppearancePreset: (preset: AppearancePresetId) => void;
   setCustomColors: (primary: string, accent: string) => void;
   addCustomSystem: (mode: TransitMode, name: string) => void;
@@ -712,6 +720,9 @@ export const useTransitStore = create<TransitState>()(
       speedUnit: 'kmh',
       uiScale: 100,
       fontFamily: 'google-sans',
+      fontFamilyTh: 'google-sans',
+      fontFamilyEn: 'google-sans',
+      fontFamilyMeta: 'google-sans',
       appearancePreset: 'ocean',
       customPrimaryColor: '#eef5ff',
       customAccentColor: '#2563eb',
@@ -781,6 +792,15 @@ export const useTransitStore = create<TransitState>()(
         set((s) => {
           if (s.soundEnabled) sfx.click();
           return { fontFamily };
+        }),
+      setFontFamilyRoles: (roles) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return {
+            fontFamilyTh: roles.th ?? s.fontFamilyTh,
+            fontFamilyEn: roles.en ?? s.fontFamilyEn,
+            fontFamilyMeta: roles.meta ?? s.fontFamilyMeta,
+          };
         }),
       setAppearancePreset: (appearancePreset) =>
         set((s) => {
@@ -2562,6 +2582,9 @@ export const useTransitStore = create<TransitState>()(
         speedUnit: state.speedUnit,
         uiScale: state.uiScale,
         fontFamily: state.fontFamily,
+        fontFamilyTh: state.fontFamilyTh,
+        fontFamilyEn: state.fontFamilyEn,
+        fontFamilyMeta: state.fontFamilyMeta,
         appearancePreset: state.appearancePreset,
         customPrimaryColor: state.customPrimaryColor,
         customAccentColor: state.customAccentColor,

@@ -23,6 +23,7 @@ import {
 import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
 import type { AppFontFamily } from '../types/transit';
+import { APP_FONT_OPTIONS, FontPreviewModal } from './FontPreviewModal';
 import { TRANSLATIONS } from '../i18n/translations';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { CITY_PRESETS } from '../constants/places';
@@ -69,6 +70,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
   const toggleSound = useTransitStore((s) => s.toggleSound);
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
+  const [fontPreviewOpen, setFontPreviewOpen] = useState(false);
   const [cloudUser, setCloudUser] = useState<User | null>(() => auth?.currentUser ?? null);
   const [selectedCityId, setSelectedCityId] = useState<string>(() => {
     try {
@@ -104,6 +106,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
   ];
 
   return (
+    <>
     <div
       className="mp-modal-backdrop"
       onClick={() => setSettingsOpen(false)}
@@ -294,24 +297,30 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
                   ))}
                 </div>
               </div>
-              <div className="mp-setting-row">
+              <div className="mp-setting-row" style={{ flexWrap: 'wrap', gap: 6 }}>
                 <span>{language === 'th' ? 'ฟอนต์แสดงผล' : 'Font Family'}</span>
-                <select
-                  className="mp-select-input mp-appearance-select"
-                  value={fontFamily}
-                  onChange={(e) => setFontFamily(e.target.value as AppFontFamily)}
-                  aria-label={language === 'th' ? 'เลือกฟอนต์' : 'Select font family'}
-                >
-                  <option value="google-sans">
-                    {language === 'th' ? 'Google Sans (ค่าเริ่มต้น)' : 'Google Sans (Default)'}
-                  </option>
-                  <option value="noto-sans-thai-looped">
-                    Noto Sans Thai Looped (Regular / Bold)
-                  </option>
-                  <option value="browallia-new">
-                    Browallia New (Regular / Bold)
-                  </option>
-                </select>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <select
+                    className="mp-select-input mp-appearance-select"
+                    value={fontFamily}
+                    onChange={(e) => setFontFamily(e.target.value as AppFontFamily)}
+                    aria-label={language === 'th' ? 'เลือกฟอนต์' : 'Select font family'}
+                  >
+                    {APP_FONT_OPTIONS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {language === 'th' ? f.labelTh : f.labelEn}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="mp-btn-ghost"
+                    style={{ fontSize: 11.5, padding: '5px 9px', height: 30 }}
+                    onClick={() => setFontPreviewOpen(true)}
+                  >
+                    {language === 'th' ? 'ลองปรับฟอนต์' : 'Font Studio'}
+                  </button>
+                </div>
               </div>
               <div className="mp-setting-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
@@ -547,5 +556,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
         </div>
       </div>
     </div>
+    <FontPreviewModal open={fontPreviewOpen} onClose={() => setFontPreviewOpen(false)} />
+    </>
   );
 }
