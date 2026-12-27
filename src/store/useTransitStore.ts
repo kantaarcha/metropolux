@@ -129,7 +129,7 @@ interface TransitState {
   fontFamilyMeta: AppFontFamily;
   simDate: string;
   activeQuest: PassengerQuest | null;
-  questXp: number;
+  questPassengersDelivered: number;
   questCompletedCount: number;
   appearancePreset: AppearancePresetId;
   customPrimaryColor: string;
@@ -737,7 +737,7 @@ export const useTransitStore = create<TransitState>()(
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       })(),
       activeQuest: null,
-      questXp: 0,
+      questPassengersDelivered: 0,
       questCompletedCount: 0,
       appearancePreset: 'ocean',
       customPrimaryColor: '#eef5ff',
@@ -840,8 +840,9 @@ export const useTransitStore = create<TransitState>()(
           if (!s.activeQuest) return s;
           if (s.soundEnabled) sfx.interchange();
           return {
-            questXp: s.questXp + s.activeQuest.rewardXp,
-            questCompletedCount: s.questCompletedCount + 1,
+            questPassengersDelivered:
+              (s.questPassengersDelivered ?? 0) + s.activeQuest.passengers,
+            questCompletedCount: (s.questCompletedCount ?? 0) + 1,
             activeQuest: null,
           };
         }),
@@ -2630,7 +2631,7 @@ export const useTransitStore = create<TransitState>()(
         fontFamilyMeta: state.fontFamilyMeta,
         simDate: state.simDate,
         activeQuest: state.activeQuest,
-        questXp: state.questXp,
+        questPassengersDelivered: state.questPassengersDelivered,
         questCompletedCount: state.questCompletedCount,
         appearancePreset: state.appearancePreset,
         customPrimaryColor: state.customPrimaryColor,

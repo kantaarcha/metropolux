@@ -1,7 +1,54 @@
-import { CheckCircle2, Compass, Users, X } from 'lucide-react';
+import { useState } from 'react';
+import { Compass, Radio, Users, X } from 'lucide-react';
 import { getActiveStationList, getLineStationIds, useTransitStore } from '../store/useTransitStore';
-import type { PassengerQuest } from '../types/transit';
+import type { PassengerQuest, QuestDifficulty } from '../types/transit';
 import { panToKeepingZoom } from '../utils/mapBridge';
+
+export function formatCompactPassengers(count: number): string {
+  const n = Math.max(0, Math.floor(count));
+  if (n >= 1_000_000) {
+    const val = n / 1_000_000;
+    return `${val >= 10 ? val.toFixed(1).replace(/\.0$/, '') : val.toFixed(2).replace(/\.?0+$/, '')}M`;
+  }
+  if (n >= 1_000) {
+    const val = n / 1_000;
+    return `${val >= 100 ? Math.round(val) : val >= 10 ? val.toFixed(1).replace(/\.0$/, '') : val.toFixed(1).replace(/\.0$/, '')}K`;
+  }
+  return String(n);
+}
+
+const DIFFICULTY_META: Record<
+  QuestDifficulty,
+  {
+    labelTh: string;
+    labelEn: string;
+    descTh: string;
+    descEn: string;
+    color: string;
+  }
+> = {
+  easy: {
+    labelTh: 'ง่าย',
+    labelEn: 'Easy',
+    descTh: 'สายเดียวกัน ระยะใกล้ (1–3 สถานี)',
+    descEn: 'Same line, short trip (1–3 stops)',
+    color: '#16a34a',
+  },
+  medium: {
+    labelTh: 'กลาง',
+    labelEn: 'Medium',
+    descTh: 'ระยะกลาง หรือข้ามสายได้ (ปนประเภท)',
+    descEn: 'Mid-distance or cross-line (mixed modes)',
+    color: '#d97706',
+  },
+  hard: {
+    labelTh: 'ยาก',
+    labelEn: 'Hard',
+    descTh: 'ระยะไกล / ข้ามสายปนรถไฟ–รถไฟฟ้า',
+    descEn: 'Long cross-network (mixed train/metro)',
+    color: '#dc2626',
+  },
+};
 
 export function QuestPanel({
   open,
@@ -14,12 +61,12 @@ export function QuestPanel({
   const stations = useTransitStore((s) => s.stations);
   const lines = useTransitStore((s) => s.lines);
   const activeQuest = useTransitStore((s) => s.activeQuest);
-  const questXp = useTransitStore((s) => s.questXp);
+  const questPassengersDelivered = useTransitStore((s) => s.questPassengersDelivered);
   const questCompletedCount = useTransitStore((s) => s.questCompletedCount);
   const setActiveQuest = useTransitStore((s) => s.setActiveQuest);
-  const markQuestBoarded = useTransitStore((s) => s.markQuestBoarded);
-  const completeActiveQuest = useTransitStore((s) => s.completeActiveQuest);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
+
+  const [difficulty, setDifficulty] = useState<QuestDifficulty>('easy');
 
   if (!open) return null;
 
@@ -32,40 +79,121 @@ export function QuestPanel({
     return (language === 'th' ? st.nameTh : st.nameEn) || st.nameTh || st.nameEn || st.code || id;
   };
 
+  const randInt = (min: number, max: number) =>
+    min + Math.floor(Math.random() * Math.max(1, max - min + 1));
+
   const handleGenerateQuest = () => {
-    if (lineList.length > 0) {
-      const ln = lineList[Math.floor(Math.random() * lineList.length)];
+    if (activeStations.length < 2) return;
+
+    const pickSameLine = (minHops: number, maxHops: number) => {
+      const candidates = lineList.filter((l) => getLineStationIds(l).length - 1 >= minHops);
+      const ln =
+        candidates.length > 0
+          ? candidates[Math.floor(Math.random() * candidates.length)]
+          : lineList[Math.floor(Math.random() * lineList.length)];
+      if (!ln) return null;
       const ids = getLineStationIds(ln);
-      const a = Math.floor(Math.random() * ids.length);
-      let b = Math.floor(Math.random() * ids.length);
-      if (b === a) b = (a + 1) % ids.length;
-      const hops = Math.max(1, Math.abs(b - a));
-      const passengers = 12 + Math.floor(Math.random() * 48);
-      const q: PassengerQuest = {
-        id: `q_${Date.now()}`,
-        originStationId: ids[a],
-        destStationId: ids[b],
-        passengers,
-        rewardXp: Math.max(25, hops * 20 + Math.round(passengers / 2)),
-        modeHint: ln.mode,
-        boarded: false,
+      const maxStart = ids.length - 1;
+      const pairs: Array<[string, string, number]> = [];
+      for (let i = 0; i <= maxStart; i++) {
+        for (let j = 0; j <= maxStart; j++) {
+          if (i === j) continue;
+          const hops = Math.abs(j - i);
+          if (hops >= minHops && hops <= maxHops) {
+            pairs.push([ids[i], ids[j], hops]);
+          }
+        }
+      }
+      if (pairs.length === 0) {
+        return {
+          origin: ids[0],
+          dest: ids[ids.length - 1],
+          hops: ids.length - 1,
+          modeHint: ln.mode,
+          mixedModes: false,
+        };
+      }
+      const [origin, dest, hops] = pairs[Math.floor(Math.random() * pairs.length)];
+      return { origin, dest, hops, modeHint: ln.mode, mixedModes: false };
+    };
+
+    const pickCrossNetwork = (preferDifferentMode: boolean) => {
+      const modesPresent = new Set(lineList.map((l) => l.mode));
+      const a = lineList[Math.floor(Math.random() * lineList.length)];
+      if (!a) return null;
+      const otherLines = lineList.filter((l) =>
+        preferDifferentMode && modesPresent.size > 1 ? l.mode !== a.mode : l.id !== a.id
+      );
+      const b =
+        otherLines.length > 0
+          ? otherLines[Math.floor(Math.random() * otherLines.length)]
+          : a;
+      const aIds = getLineStationIds(a);
+      const bIds = getLineStationIds(b);
+      const origin = aIds[Math.floor(Math.random() * aIds.length)];
+      const destCandidates = bIds.filter((id) => id !== origin);
+      if (destCandidates.length === 0) return null;
+      const dest = destCandidates[Math.floor(Math.random() * destCandidates.length)];
+      return {
+        origin,
+        dest,
+        hops: 5,
+        modeHint: a.mode === b.mode ? a.mode : undefined,
+        mixedModes: a.mode !== b.mode,
       };
-      setActiveQuest(q);
-      return;
+    };
+
+    let chosen:
+      | {
+          origin: string;
+          dest: string;
+          hops: number;
+          modeHint?: PassengerQuest['modeHint'];
+          mixedModes: boolean;
+        }
+      | null = null;
+
+    if (lineList.length > 0) {
+      if (difficulty === 'easy') {
+        chosen = pickSameLine(1, 3);
+      } else if (difficulty === 'medium') {
+        const tryCross = lineList.length >= 2 && Math.random() < 0.45;
+        chosen = tryCross ? pickCrossNetwork(false) : pickSameLine(4, 8);
+      } else {
+        const tryCross = lineList.length >= 2 && Math.random() < 0.7;
+        chosen = tryCross ? pickCrossNetwork(true) : pickSameLine(6, 99);
+      }
     }
-    if (activeStations.length >= 2) {
+
+    if (!chosen) {
       const a = Math.floor(Math.random() * activeStations.length);
       let b = Math.floor(Math.random() * activeStations.length);
       if (b === a) b = (a + 1) % activeStations.length;
-      setActiveQuest({
-        id: `q_${Date.now()}`,
-        originStationId: activeStations[a].id,
-        destStationId: activeStations[b].id,
-        passengers: 15 + Math.floor(Math.random() * 35),
-        rewardXp: 50,
-        boarded: false,
-      });
+      chosen = {
+        origin: activeStations[a].id,
+        dest: activeStations[b].id,
+        hops: 1,
+        mixedModes: false,
+      };
     }
+
+    const passengers =
+      difficulty === 'easy'
+        ? randInt(25, 140)
+        : difficulty === 'medium'
+          ? randInt(150, 750)
+          : randInt(800, 2600);
+
+    setActiveQuest({
+      id: `q_${Date.now()}`,
+      originStationId: chosen.origin,
+      destStationId: chosen.dest,
+      passengers,
+      difficulty,
+      modeHint: chosen.modeHint,
+      mixedModes: chosen.mixedModes,
+      boarded: false,
+    });
   };
 
   const jumpTo = (sid: string) => {
@@ -75,7 +203,15 @@ export function QuestPanel({
     panToKeepingZoom(st.coordinates);
   };
 
-  const level = Math.floor(questXp / 200) + 1;
+  const activeDiff = activeQuest?.difficulty ?? 'easy';
+  const activeDiffMeta = DIFFICULTY_META[activeDiff];
+
+  const getModeLabel = (q: PassengerQuest) => {
+    if (q.mixedModes) return language === 'th' ? 'ปนประเภท' : 'Mixed';
+    if (q.modeHint === 'train') return language === 'th' ? 'รถไฟ' : 'Train';
+    if (q.modeHint === 'metro') return language === 'th' ? 'รถไฟฟ้า' : 'Metro';
+    return language === 'th' ? 'ทุกประเภท' : 'Any mode';
+  };
 
   return (
     <div
@@ -102,32 +238,33 @@ export function QuestPanel({
         </div>
 
         <div style={{ padding: '14px 16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {/* Stats strip */}
+          {/* Stats strip (no level / no XP) */}
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
+              gridTemplateColumns: 'repeat(2, 1fr)',
               gap: 8,
             }}
           >
             <div className="mp-tt-stat">
-              <span>{language === 'th' ? 'ระดับ' : 'Level'}</span>
-              <strong>Lv.{level}</strong>
+              <span>{language === 'th' ? 'ส่งประชาชนแล้ว' : 'Delivered'}</span>
+              <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {formatCompactPassengers(questPassengersDelivered)}{' '}
+                <small style={{ fontSize: 11, fontWeight: 500, opacity: 0.72 }}>
+                  {language === 'th' ? 'คน' : 'pax'}
+                </small>
+              </strong>
             </div>
             <div className="mp-tt-stat">
-              <span>{language === 'th' ? 'คะแนน XP' : 'XP'}</span>
-              <strong>{questXp}</strong>
-            </div>
-            <div className="mp-tt-stat">
-              <span>{language === 'th' ? 'สำเร็จ' : 'Done'}</span>
-              <strong>{questCompletedCount}</strong>
+              <span>{language === 'th' ? 'ภารกิจสำเร็จ' : 'Completed'}</span>
+              <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{questCompletedCount}</strong>
             </div>
           </div>
 
           {!activeQuest ? (
             <div
               style={{
-                padding: '18px 14px',
+                padding: '16px 14px',
                 borderRadius: 12,
                 border: '1px dashed var(--border)',
                 textAlign: 'center',
@@ -141,12 +278,55 @@ export function QuestPanel({
               <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                 {activeStations.length < 2
                   ? language === 'th'
-                    ? 'สร้างอย่างน้อย 2 สถานีบนแผนที่ก่อน เพื่อรับเควสรับ–ส่งประชาชน'
+                    ? 'สร้างอย่างน้อย 2 สถานีบนแผนที่ก่อน เพื่อรับภารกิจรับ–ส่งประชาชน'
                     : 'Place at least 2 stations on the map to accept passenger quests.'
                   : language === 'th'
-                    ? 'พร้อมรับประชาชนเดินทางระหว่างสถานีในโครงข่ายของคุณ!'
-                    : 'Ready to transport passengers across your transit network!'}
+                    ? 'เลือกระดับความยาก แล้วติดตามขบวนรถเพื่อรับ–ส่งประชาชนอัตโนมัติ'
+                    : 'Pick a difficulty, then follow vehicles to auto-detect station stops.'}
               </div>
+
+              {/* Difficulty selector */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: 6,
+                  width: '100%',
+                }}
+              >
+                {(['easy', 'medium', 'hard'] as QuestDifficulty[]).map((lvl) => {
+                  const meta = DIFFICULTY_META[lvl];
+                  const active = difficulty === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setDifficulty(lvl)}
+                      style={{
+                        padding: '7px 6px',
+                        borderRadius: 9,
+                        border: `1px solid ${active ? meta.color : 'var(--border)'}`,
+                        background: active
+                          ? `color-mix(in srgb, ${meta.color} 15%, transparent)`
+                          : 'transparent',
+                        color: active ? meta.color : 'var(--text-primary)',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {language === 'th' ? meta.labelTh : meta.labelEn}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                {language === 'th'
+                  ? DIFFICULTY_META[difficulty].descTh
+                  : DIFFICULTY_META[difficulty].descEn}
+              </div>
+
               <button
                 type="button"
                 className="mp-btn-primary"
@@ -168,23 +348,37 @@ export function QuestPanel({
                 gap: 10,
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
                   <Users size={15} />
-                  {activeQuest.passengers} {language === 'th' ? 'คน' : 'pax'}
+                  {formatCompactPassengers(activeQuest.passengers)} {language === 'th' ? 'คน' : 'pax'}
                 </span>
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    background: 'color-mix(in srgb, var(--accent, #2563eb) 16%, transparent)',
-                    color: 'var(--accent, #2563eb)',
-                  }}
-                >
-                  +{activeQuest.rewardXp} XP
-                </span>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      background: `color-mix(in srgb, ${activeDiffMeta.color} 16%, transparent)`,
+                      color: activeDiffMeta.color,
+                    }}
+                  >
+                    {language === 'th' ? activeDiffMeta.labelTh : activeDiffMeta.labelEn}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      border: '1px solid var(--border)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {getModeLabel(activeQuest)}
+                  </span>
+                </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
@@ -215,36 +409,40 @@ export function QuestPanel({
                 </button>
               </div>
 
-              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                {language === 'th'
-                  ? 'กดติดตามขบวนรถที่วิ่งผ่านทั้ง 2 สถานี หรือกดยืนยันรับ–ส่งด้านล่างได้เลย'
-                  : 'Follow a vehicle visiting both stations, or confirm pickup/drop-off below.'}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  padding: '8px 10px',
+                  borderRadius: 9,
+                  background: 'color-mix(in srgb, var(--accent, #2563eb) 10%, transparent)',
+                  fontSize: 11.5,
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.4,
+                }}
+              >
+                <Radio size={14} style={{ color: 'var(--accent, #2563eb)', flexShrink: 0 }} />
+                <span>
+                  {activeQuest.boarded
+                    ? language === 'th'
+                      ? 'รับประชาชนขึ้นรถแล้ว — ระบบจะปิดภารกิจให้อัตโนมัติเมื่อขบวนที่กำลังติดตามเข้าจอดสถานีปลายทาง'
+                      : 'Passengers aboard — auto-completes when the followed vehicle arrives at the destination.'
+                    : language === 'th'
+                      ? 'ระบบตรวจจับสถานีอัตโนมัติ (ไม่สามารถกดยืนยันเองได้) กรุณากดติดตามขบวนรถที่วิ่งเข้าสถานีต้นทาง'
+                      : 'Auto-detection enabled (manual confirm disabled). Follow a vehicle arriving at the pickup station.'}
+                </span>
               </div>
 
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <button
                   type="button"
                   className="mp-btn-ghost"
                   onClick={() => setActiveQuest(null)}
                   style={{ fontSize: 12 }}
                 >
-                  {language === 'th' ? 'ยกเลิก' : 'Skip'}
+                  {language === 'th' ? 'ยกเลิกภารกิจนี้' : 'Cancel Quest'}
                 </button>
-                {!activeQuest.boarded ? (
-                  <button type="button" className="mp-btn-primary" onClick={markQuestBoarded}>
-                    {language === 'th' ? 'รับประชาชนขึ้นรถแล้ว' : 'Boarded'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="mp-btn-primary"
-                    onClick={completeActiveQuest}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                  >
-                    <CheckCircle2 size={14} />
-                    <span>{language === 'th' ? 'ส่งถึงปลายทาง!' : 'Complete!'}</span>
-                  </button>
-                )}
               </div>
             </div>
           )}

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.3';
-export const CURRENT_PATCH = 'PATCH 50D';
+export const APP_VERSION = 'v0.50.4';
+export const CURRENT_PATCH = 'PATCH 50E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50E',
+    version: 'v0.50.4',
+    titleTh: 'ตัดปี/เดือนออกจากนาฬิกา, อัปเดตไอคอน iPhone/iPad เป็น Metropolux, ปรับเควสตรวจจับอัตโนมัติ ง่าย/กลาง/ยาก และแสดงจำนวนภารกิจบน Cloud',
+    titleEn: 'Simplified clock dial, refreshed iPhone/iPad Metropolux icons, auto-detected Easy/Medium/Hard quests with K/M stats & Cloud quest count',
+    notesTh: [
+      'นำช่องเลือกวันที่ (วัน / เดือน / ปี) ออกจากหน้าต่างนาฬิกา เหลือหน้าปัดหมุนเวลา ปุ่มวันในสัปดาห์ และความเร็วจำลอง',
+      'สร้างไฟล์ public/apple-touch-icon.png (180×180) และ public/icon-512.png (512×512) ใหม่จากโลโก้ Metropolux สำหรับหน้าจอโฮม iPhone / iPad',
+      'นำปุ่มกดยืนยันขึ้นรถ/ส่งถึงปลายทางเองออก ให้ระบบตรวจจับการเข้าจอดสถานีอัตโนมัติจากการติดตามขบวนรถ พร้อมระดับความยาก ง่าย / กลาง / ยาก ที่ปนประเภทรถไฟ–รถไฟฟ้าได้',
+      'นำระบบเลเวลและ XP ออกจากภารกิจ เปลี่ยนเป็นแสดงจำนวนประชาชนที่ส่งไปแล้ว (ย่อเป็น K สำหรับหลักพัน–แสน และ M สำหรับหลักล้าน) และจำนวนภารกิจสำเร็จ',
+      'Cloud Sync แสดงและซิงก์จำนวนภารกิจที่ผ่านทั้งฝั่งในเครื่องและบน Cloud (จัดเก็บใน payloadJson เพื่อเข้ากันได้กับ Firestore rules เดิม)',
+    ],
+    notesEn: [
+      'Removed the calendar year/month date picker from ClockDialPicker, keeping the rotary dial, day-of-week pills, and simulation speed',
+      'Regenerated public/apple-touch-icon.png (180x180) and public/icon-512.png (512x512) using the new Metropolux brand emblem for iPhone/iPad',
+      'Removed manual confirm buttons in QuestPanel so quests strictly auto-detect station arrivals while following vehicles, with Easy/Medium/Hard difficulty supporting mixed train/metro trips',
+      'Replaced XP/Level with total passengers delivered (compact K/M formatting) and completed quest count',
+      'Displayed and synced completed quest count in CloudSyncModal (stored inside payloadJson)',
+    ],
+  },
   {
     patch: 'PATCH 50D',
     version: 'v0.50.3',

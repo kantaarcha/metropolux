@@ -30,12 +30,10 @@ export function ClockPopoverButton({
   const language = useTransitStore((s) => s.language);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
-  const simDate = useTransitStore((s) => s.simDate);
   const simSpeed = useTransitStore((s) => s.simSpeed);
 
   const setClockMinutes = useTransitStore((s) => s.setClockMinutes);
   const setDayOfWeek = useTransitStore((s) => s.setDayOfWeek);
-  const setSimDate = useTransitStore((s) => s.setSimDate);
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
 
   const t = TRANSLATIONS[language];
@@ -178,11 +176,9 @@ export function ClockPopoverButton({
                 language={language}
                 clockMinutes={clockMinutes}
                 dayOfWeek={dayOfWeek}
-                simDate={simDate}
                 simSpeed={simSpeed}
                 speedLabel={t.tools.speed}
                 onChangeClockMinutes={setClockMinutes}
-                onChangeSimDate={setSimDate}
                 onChangeDayOfWeek={setDayOfWeek}
                 onChangeSimSpeed={setSimSpeed}
               />

@@ -61,6 +61,8 @@ export function CloudSyncModal({
   const lines = useTransitStore((s) => s.lines);
   const transfers = useTransitStore((s) => s.transfers);
   const customSystems = useTransitStore((s) => s.customSystems);
+  const questCompletedCount = useTransitStore((s) => s.questCompletedCount);
+  const questPassengersDelivered = useTransitStore((s) => s.questPassengersDelivered);
   const importProjectData = useTransitStore((s) => s.importProjectData);
 
   const [user, setUser] = useState<User | null>(auth.currentUser);
@@ -71,6 +73,8 @@ export function CloudSyncModal({
   const [cloudMeta, setCloudMeta] = useState<{
     stationCount: number;
     lineCount: number;
+    questCompletedCount: number;
+    questPassengersDelivered: number;
     updatedLabel: string;
   } | null>(null);
 
@@ -100,10 +104,24 @@ export function CloudSyncModal({
         if (!active) return;
         if (snap.exists()) {
           const data = snap.data() as NetworkDocData;
+          let cloudQuests = 0;
+          let cloudPax = 0;
+          try {
+            const parsed = JSON.parse(data.payloadJson) as {
+              questCompletedCount?: number;
+              questPassengersDelivered?: number;
+            };
+            cloudQuests = Number(parsed.questCompletedCount ?? 0) || 0;
+            cloudPax = Number(parsed.questPassengersDelivered ?? 0) || 0;
+          } catch {
+            // ignore malformed payload metadata
+          }
           const updatedAt = data.updatedAt?.toDate?.();
           setCloudMeta({
             stationCount: data.stationCount ?? 0,
             lineCount: data.lineCount ?? 0,
+            questCompletedCount: cloudQuests,
+            questPassengersDelivered: cloudPax,
             updatedLabel: updatedAt
               ? updatedAt.toLocaleString(language === 'th' ? 'th-TH' : 'en-US')
               : '—',
@@ -202,12 +220,16 @@ export function CloudSyncModal({
     const payload: TransitProjectData & {
       transfers?: typeof transfers;
       customSystems?: typeof customSystems;
+      questCompletedCount?: number;
+      questPassengersDelivered?: number;
     } = {
       schemaVersion: 1,
       stations,
       lines,
       transfers,
       customSystems,
+      questCompletedCount,
+      questPassengersDelivered,
     };
 
     const payloadJson = JSON.stringify(payload);
@@ -233,7 +255,7 @@ export function CloudSyncModal({
         const prev = existing.data() as NetworkDocData;
         await setDoc(ref, {
           ownerId: activeUser.uid,
-          title: 'Metroprologue Network',
+          title: 'Metropolux Network',
           schemaVersion: 1,
           payloadJson,
           stationCount,
@@ -244,7 +266,7 @@ export function CloudSyncModal({
       } else {
         await setDoc(ref, {
           ownerId: activeUser.uid,
-          title: 'Metroprologue Network',
+          title: 'Metropolux Network',
           schemaVersion: 1,
           payloadJson,
           stationCount,
@@ -257,6 +279,8 @@ export function CloudSyncModal({
       setCloudMeta({
         stationCount,
         lineCount,
+        questCompletedCount,
+        questPassengersDelivered,
         updatedLabel: new Date().toLocaleString(
           language === 'th' ? 'th-TH' : 'en-US'
         ),
@@ -308,6 +332,8 @@ export function CloudSyncModal({
       const parsed = JSON.parse(data.payloadJson) as TransitProjectData & {
         transfers?: typeof transfers;
         customSystems?: typeof customSystems;
+        questCompletedCount?: number;
+        questPassengersDelivered?: number;
       };
 
       const localHasData = Object.keys(lines).length > 0 || Object.keys(stations).length > 0;
@@ -332,6 +358,20 @@ export function CloudSyncModal({
       }
       if (parsed.customSystems && typeof parsed.customSystems === 'object') {
         useTransitStore.setState({ customSystems: parsed.customSystems });
+      }
+      if (typeof parsed.questCompletedCount === 'number' || typeof parsed.questPassengersDelivered === 'number') {
+        useTransitStore.setState({
+          questCompletedCount: Math.max(
+            0,
+            Math.floor(parsed.questCompletedCount ?? useTransitStore.getState().questCompletedCount)
+          ),
+          questPassengersDelivered: Math.max(
+            0,
+            Math.floor(
+              parsed.questPassengersDelivered ?? useTransitStore.getState().questPassengersDelivered
+            )
+          ),
+        });
       }
 
       setNotice(
@@ -429,6 +469,11 @@ export function CloudSyncModal({
                     {localLines} {language === 'th' ? 'สาย' : 'lines'} · {localStations}{' '}
                     {language === 'th' ? 'สถานี' : 'st.'}
                   </strong>
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                    {language === 'th'
+                      ? `ภารกิจที่ผ่าน: ${questCompletedCount}`
+                      : `Quests done: ${questCompletedCount}`}
+                  </span>
                 </div>
 
                 <div className="mp-cloud-stat-tile">
@@ -442,6 +487,13 @@ export function CloudSyncModal({
                         ? 'ยังไม่มีข้อมูล'
                         : 'Empty'}
                   </strong>
+                  {cloudMeta && (
+                    <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      {language === 'th'
+                        ? `ภารกิจที่ผ่าน: ${cloudMeta.questCompletedCount}`
+                        : `Quests done: ${cloudMeta.questCompletedCount}`}
+                    </span>
+                  )}
                 </div>
               </div>
 

@@ -29,13 +29,16 @@ export type AppFontFamily =
   | 'sarabun'
   | 'saochingcha';
 
+export type QuestDifficulty = 'easy' | 'medium' | 'hard';
+
 export interface PassengerQuest {
   id: string;
   originStationId: string;
   destStationId: string;
   passengers: number;
-  rewardXp: number;
+  difficulty: QuestDifficulty;
   modeHint?: TransitMode;
+  mixedModes?: boolean;
   boarded: boolean;
 }
 

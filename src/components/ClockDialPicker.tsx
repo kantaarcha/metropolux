@@ -5,11 +5,9 @@ interface ClockDialPickerProps {
   language: 'th' | 'en';
   clockMinutes: number;
   dayOfWeek: number;
-  simDate: string;
   simSpeed: number;
   speedLabel: string;
   onChangeClockMinutes: (minutes: number) => void;
-  onChangeSimDate: (dateIso: string) => void;
   onChangeDayOfWeek: (day: number) => void;
   onChangeSimSpeed: (speed: number) => void;
 }
@@ -23,11 +21,9 @@ export function ClockDialPicker({
   language,
   clockMinutes,
   dayOfWeek,
-  simDate,
   simSpeed,
   speedLabel,
   onChangeClockMinutes,
-  onChangeSimDate,
   onChangeDayOfWeek,
   onChangeSimSpeed,
 }: ClockDialPickerProps) {
@@ -233,24 +229,7 @@ export function ClockDialPicker({
         </svg>
       </div>
 
-      {/* Saved Calendar Date (Day / Month / Year) */}
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
-          {language === 'th' ? 'วันที่ (วัน / เดือน / ปี)' : 'Calendar Date'}
-        </span>
-        <input
-          type="date"
-          className="mp-input"
-          value={simDate}
-          onChange={(e) => {
-            if (!e.target.value) return;
-            onChangeSimDate(e.target.value);
-          }}
-          style={{ width: '100%', height: 32, fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}
-        />
-      </label>
-
-      {/* Day of week pills synced with date */}
+      {/* Day of week pills */}
       <div className="mp-clock-days" role="group" aria-label="Day of week">
         {DAY_LABELS_SHORT[language].map((lbl, idx) => {
           const isWeekend = idx === 0 || idx === 6;
