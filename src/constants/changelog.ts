@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.4';
-export const CURRENT_PATCH = 'PATCH 50E';
+export const APP_VERSION = 'v0.50.5';
+export const CURRENT_PATCH = 'PATCH 50F';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50F',
+    version: 'v0.50.5',
+    titleTh: 'แยกการแสดงจุดเชื่อมรถไฟฟ้า/รถไฟให้ไม่ปนข้ามประเภท และเพิ่ม metropolux.vercel.app ใน Firebase Auth',
+    titleEn: 'Strict same-mode transfer badges (metro↔metro only, no cross-mode train/metro) & authorized metropolux.vercel.app in Firebase Auth',
+    notesTh: [
+      'VehicleFollowCard, LineStripModal และ RouteInspector แสดงเฉพาะสายที่เชื่อมต่อในประเภทเดียวกัน (รถไฟฟ้าแสดงเฉพาะรถไฟฟ้า, รถไฟไม่แสดงเชื่อมรถไฟฟ้า)',
+      'เพิ่มโดเมน metropolux.vercel.app เข้า authorizedDomains ของ Firebase Auth (project thinking-talon-53x0l) เรียบร้อยแล้ว',
+    ],
+    notesEn: [
+      'Filtered direct and walking transfer badges in VehicleFollowCard, LineStripModal, and RouteInspector to same-mode connections only',
+      'Added metropolux.vercel.app to Firebase Auth authorizedDomains for project thinking-talon-53x0l',
+    ],
+  },
   {
     patch: 'PATCH 50E',
     version: 'v0.50.4',

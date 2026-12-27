@@ -502,9 +502,9 @@ export function VehicleFollowCard() {
       isCircle: boolean;
     }> = [];
 
-    // Direct interchange (same physical station — omit station name)
+    // Direct interchange (same physical station & same mode — omit cross-mode train/metro)
     getLinesStoppingStation(lines, stId).forEach((ol) => {
-      if (ol.id === line.id || seen.has(`direct-${ol.id}`)) return;
+      if (ol.id === line.id || ol.mode !== line.mode || seen.has(`direct-${ol.id}`)) return;
       seen.add(`direct-${ol.id}`);
       const olName = (language === 'th' ? ol.nameTh : ol.nameEn) || ol.code || ol.id;
       out.push({
@@ -516,7 +516,7 @@ export function VehicleFollowCard() {
       });
     });
 
-    // Walking transfer to a different station — show target station name too!
+    // Walking transfer to a different station — show only same-mode connections!
     transfers.forEach((tr) => {
       const otherId =
         tr.stationAId === stId ? tr.stationBId : tr.stationBId === stId ? tr.stationAId : null;
@@ -525,8 +525,9 @@ export function VehicleFollowCard() {
       const otherName = otherSt
         ? (language === 'th' ? otherSt.nameTh : otherSt.nameEn) || otherSt.code
         : '';
-      const otherLines = getLinesStoppingStation(lines, otherId);
-      if (otherLines.length === 0 && otherName) {
+      const rawOtherLines = getLinesStoppingStation(lines, otherId);
+      const otherLines = rawOtherLines.filter((ol) => ol.mode === line.mode);
+      if (rawOtherLines.length === 0 && otherName) {
         out.push({
           key: `tr-${tr.id}-walk`,
           label: '⇄',

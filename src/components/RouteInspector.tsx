@@ -331,13 +331,27 @@ export function RouteInspector() {
                 const otherLines = isTrainLine
                   ? []
                   : passing.filter(
-                      (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
+                      (l) =>
+                        l.id !== line.id &&
+                        l.mode === line.mode &&
+                        !l.skippedStationIds?.includes(sid)
                     );
                 const linkedTransfers = isTrainLine
                   ? []
-                  : transfers.filter(
-                      (tr) => tr.stationAId === sid || tr.stationBId === sid
-                    );
+                  : transfers.filter((tr) => {
+                      const otherId =
+                        tr.stationAId === sid
+                          ? tr.stationBId
+                          : tr.stationBId === sid
+                            ? tr.stationAId
+                            : null;
+                      if (!otherId) return false;
+                      const otherStLines = getLinesStoppingStation(lines, otherId);
+                      return (
+                        otherStLines.length === 0 ||
+                        otherStLines.some((ol) => ol.mode === line.mode)
+                      );
+                    });
                 const isHub = otherLines.length > 0 || linkedTransfers.length > 0;
                 const isClosed = !isStationOpenAt(st, clockMinutes);
                 const baseIdx = toBaseIdx(origIdx);
@@ -466,8 +480,9 @@ export function RouteInspector() {
                             const otherName =
                               (language === 'th' ? otherSt.nameTh : otherSt.nameEn) ||
                               otherSt.code;
-                            const otherStLines = getLinesStoppingStation(lines, otherId);
-                            if (otherStLines.length === 0) {
+                            const rawOtherStLines = getLinesStoppingStation(lines, otherId);
+                            const otherStLines = rawOtherStLines.filter((ol) => ol.mode === line.mode);
+                            if (rawOtherStLines.length === 0) {
                               return [
                                 <span
                                   key={tr.id}

@@ -147,7 +147,10 @@ export function LineStripModal({
               const otherLines = isTrainLine
                 ? []
                 : getLinesStoppingStation(lines, sid).filter(
-                    (l) => l.id !== line.id && !l.skippedStationIds?.includes(sid)
+                    (l) =>
+                      l.id !== line.id &&
+                      l.mode === line.mode &&
+                      !l.skippedStationIds?.includes(sid)
                   );
               const walkLines = new Map<string, TransitLine>();
               if (!isTrainLine) {
@@ -156,7 +159,11 @@ export function LineStripModal({
                     tr.stationAId === sid ? tr.stationBId : tr.stationBId === sid ? tr.stationAId : null;
                   if (!otherId) return;
                   getLinesStoppingStation(lines, otherId).forEach((ol) => {
-                    if (ol.id !== line.id && !otherLines.some((x) => x.id === ol.id)) {
+                    if (
+                      ol.id !== line.id &&
+                      ol.mode === line.mode &&
+                      !otherLines.some((x) => x.id === ol.id)
+                    ) {
                       walkLines.set(ol.id, ol);
                     }
                   });
