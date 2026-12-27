@@ -78,6 +78,17 @@ export function TimetableModal() {
   const activeLine =
     (timetableLineId && lines[timetableLineId]) || lineList[0] || undefined;
 
+  useEffect(() => {
+    setTripLabel('');
+    setTripDir('outbound');
+    setTripDelay('0');
+    setTripDepart('06:30');
+    setTripArrive('08:15');
+    setTripDays(ALL_DAYS);
+    setReverseDir(false);
+    setTtsTrip(null);
+  }, [activeLine?.id]);
+
   const customTrips = useMemo(() => {
     const raw = activeLine?.customTrips ?? [];
     return [...raw].sort((a, b) => (a.departTime || '').localeCompare(b.departTime || ''));
@@ -308,7 +319,8 @@ export function TimetableModal() {
                   >
                     {lineList.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.code} · {language === 'th' ? l.nameTh : l.nameEn}
+                        {l.routeNumber ? `[${l.routeNumber}] ` : l.code ? `${l.code} · ` : ''}
+                        {language === 'th' ? l.nameTh : l.nameEn}
                       </option>
                     ))}
                   </select>
@@ -339,52 +351,54 @@ export function TimetableModal() {
                 </label>
               </div>
 
-              <div className="mp-tt-subcontrols" style={{ flexWrap: 'wrap', gap: 6 }}>
-                <div className="mp-tt-seg-toggle" style={{ flexWrap: 'wrap' }}>
-                  {DAY_LABELS_SHORT[language].map((lbl, idx) => (
+              {activeLine.mode !== 'train' && (
+                <div className="mp-tt-subcontrols" style={{ flexWrap: 'wrap', gap: 6 }}>
+                  <div className="mp-tt-seg-toggle" style={{ flexWrap: 'wrap' }}>
+                    {DAY_LABELS_SHORT[language].map((lbl, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className={selectedDay === idx ? 'is-active' : ''}
+                        onClick={() => setSelectedDay(idx)}
+                        style={{ minWidth: 32, padding: '4px 7px', fontSize: 11.5 }}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mp-tt-seg-toggle">
                     <button
-                      key={idx}
                       type="button"
-                      className={selectedDay === idx ? 'is-active' : ''}
-                      onClick={() => setSelectedDay(idx)}
-                      style={{ minWidth: 32, padding: '4px 7px', fontSize: 11.5 }}
+                      className={dayType === 'weekday' ? 'is-active' : ''}
+                      onClick={() => setSelectedDay(1)}
+                      style={{ fontSize: 11.5 }}
                     >
-                      {lbl}
+                      {t.timetable.weekday}
                     </button>
-                  ))}
-                </div>
-                <div className="mp-tt-seg-toggle">
-                  <button
-                    type="button"
-                    className={dayType === 'weekday' ? 'is-active' : ''}
-                    onClick={() => setSelectedDay(1)}
-                    style={{ fontSize: 11.5 }}
-                  >
-                    {t.timetable.weekday}
-                  </button>
-                  <button
-                    type="button"
-                    className={dayType === 'weekend' ? 'is-active' : ''}
-                    onClick={() => setSelectedDay(0)}
-                    style={{ fontSize: 11.5 }}
-                  >
-                    {t.timetable.weekend}
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      className={dayType === 'weekend' ? 'is-active' : ''}
+                      onClick={() => setSelectedDay(0)}
+                      style={{ fontSize: 11.5 }}
+                    >
+                      {t.timetable.weekend}
+                    </button>
+                  </div>
 
-                {orderedStationIds.length >= 2 && (
-                  <button
-                    type="button"
-                    className="mp-btn-ghost mp-tt-dir-btn"
-                    onClick={() => setReverseDir((v) => !v)}
-                  >
-                    <ArrowLeftRight size={13} />
-                    <span>
-                      {originSt?.code ?? '?'} → {destSt?.code ?? '?'}
-                    </span>
-                  </button>
-                )}
-              </div>
+                  {orderedStationIds.length >= 2 && (
+                    <button
+                      type="button"
+                      className="mp-btn-ghost mp-tt-dir-btn"
+                      onClick={() => setReverseDir((v) => !v)}
+                    >
+                      <ArrowLeftRight size={13} />
+                      <span>
+                        {originSt?.code ?? '?'} → {destSt?.code ?? '?'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Line Banner & Summary Stats */}

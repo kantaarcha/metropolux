@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.49.0';
-export const CURRENT_PATCH = 'PATCH 49A';
+export const APP_VERSION = 'v0.49.1';
+export const CURRENT_PATCH = 'PATCH 49B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 49B',
+    version: 'v0.49.1',
+    titleTh: 'ซ่อนแถบเลือกวัน/ลูกศรสลับด้านบนสำหรับรถไฟ และแก้บัคสลับสายชื่อซ้ำแต่เลขต่างกันจำค่าฟอร์มเดิม',
+    titleEn: 'Removed redundant top day/reverse bar for trains & reset timetable form per unique line ID',
+    notesTh: [
+      'ซ่อนแถบ อา–ส / วันธรรมดา / วันหยุด และปุ่มลูกศรสลับทิศทางด้านบนสำหรับสายรถไฟ เพราะมีตัวเลือกวันวิ่งรายขบวนด้านล่างอยู่แล้ว',
+      'รีเซ็ตค่าฟอร์มเวลาออก/ถึง ชื่อขบวน ทิศทาง ดีเลย์ และวันที่วิ่งทุกครั้งที่สลับสาย (activeLine.id) ไม่ให้จำค่าข้ามสาย',
+      'แสดงเลขสาย (routeNumber) ในตัวเลือกเลือกสายของตารางเดินรถ เพื่อแยกสายที่ตั้งชื่อซ้ำกันได้ชัดเจน',
+    ],
+    notesEn: [
+      'Hidden the redundant top Sun–Sat / Weekday / Weekend bar and reverse-direction button for train lines since per-trip day controls already live below',
+      'Reset trip form inputs (departure, arrival, label, direction, delay, operating days) whenever switching activeLine.id so values never bleed across lines',
+      'Displayed routeNumber in the timetable line selector dropdown to distinguish lines sharing the same name',
+    ],
+  },
   {
     patch: 'PATCH 49A',
     version: 'v0.49.0',
