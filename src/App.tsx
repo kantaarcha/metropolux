@@ -242,6 +242,7 @@ export function App() {
           onEnterFullscreen={enterFullscreen}
           onOpenSearch={() => setSearchOpen(true)}
           onOpenCloudSync={() => setCloudOpen(true)}
+          onOpenLanding={() => setLandingOpen(true)}
           cloudSyncStatus={cloudSyncStatus}
         />
       )}

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.1';
-export const CURRENT_PATCH = 'PATCH 50B';
+export const APP_VERSION = 'v0.50.2';
+export const CURRENT_PATCH = 'PATCH 50C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50C',
+    version: 'v0.50.2',
+    titleTh: 'ปรับนาฬิกาได้ในโหมด Fullscreen, ให้อยู่บนสุดเหนือ Follow Card และคลิกโลโก้เพื่อกลับหน้าแรก',
+    titleEn: 'Fullscreen clock control, top-most clock dialog above Follow Card & clickable logo to return home',
+    notesTh: [
+      'แยกปุ่มและหน้าต่างนาฬิกาเป็น ClockPopoverButton แบบ portal ไปที่ document.body ทำให้ปรับเวลา ปฏิทิน และความเร็วได้ในโหมด Map Fullscreen',
+      'ยกระดับชั้นการแสดงผลของหน้าต่างนาฬิกา (z-index: 9995) ทั้งบนคอมและมือถือ ให้อยู่เหนือ VehicleFollowCard และทุกการ์ด/แถบเครื่องมือเสมอ (กด Escape ปิดนาฬิกาก่อนออก Fullscreen)',
+      'ทำให้โลโก้และชื่อ Metropolux ด้านซ้ายบนคลิกกลับไปยังหน้าแรก (Landing Screen) ได้ทันที โดยแยกปุ่มเวอร์ชันสำหรับเปิด Changelog ไว้ตามเดิม',
+    ],
+    notesEn: [
+      'Extracted ClockPopoverButton portaled to document.body and added it to FullscreenToolbar for adjusting time, date, and speed in map fullscreen mode',
+      'Placed the clock dialog on top (z-index: 9995) on both desktop and mobile so it always stays above VehicleFollowCard and panels (Escape closes the clock before exiting fullscreen)',
+      'Made the top-left Metropolux logo and title clickable to return to the Landing Screen while keeping the version pill separate for the changelog',
+    ],
+  },
   {
     patch: 'PATCH 50B',
     version: 'v0.50.1',

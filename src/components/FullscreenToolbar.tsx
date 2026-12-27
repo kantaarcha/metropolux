@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
+import { ClockPopoverButton } from './ClockPopoverButton';
 import type { ToolMode } from '../types/transit';
 
 export function FullscreenToolbar({ onExit }: { onExit: () => void }) {
@@ -97,6 +98,8 @@ export function FullscreenToolbar({ onExit }: { onExit: () => void }) {
       >
         {isPlaying ? <Pause size={14} /> : <Play size={14} />}
       </button>
+
+      <ClockPopoverButton compact />
 
       <button
         type="button"

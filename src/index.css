@@ -146,6 +146,27 @@ textarea {
   flex-shrink: 0;
 }
 
+.mp-brand-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 2px 2px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.mp-brand-home-btn:hover {
+  background: var(--bg-hover);
+}
+
+.mp-brand-home-btn:active {
+  transform: scale(0.97);
+}
+
 .mp-brand-icon {
   width: 30px;
   height: 30px;
@@ -2396,6 +2417,26 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+.mp-clock-btn.is-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 0 9px;
+}
+
+.mp-clock-portal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: transparent;
+}
+
+.mp-clock-portal-backdrop.is-mobile {
+  background: rgba(2, 6, 23, 0.38);
+  backdrop-filter: blur(2px);
+}
+
 .mp-clock-text {
   font-size: 12px;
   font-weight: 700;
@@ -2406,6 +2447,7 @@ textarea {
   min-width: 248px;
   padding: 10px 12px;
   gap: 8px;
+  z-index: 9995;
 }
 
 .mp-clock-pop-head {
@@ -7636,7 +7678,7 @@ button.mp-wf-pill:hover {
     width: auto !important;
     max-width: 360px !important;
     margin: 0 auto !important;
-    z-index: 140 !important;
+    z-index: 9995 !important;
   }
 
   /* Floating Select / Edit / Pin pill centered directly above bottom nav */

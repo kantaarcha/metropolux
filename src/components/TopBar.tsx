@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   ChevronDown,
-  Clock,
   Cloud,
   Compass,
   Download,
@@ -21,16 +19,14 @@ import {
   Settings,
   Undo2,
   Upload,
-  X,
 } from 'lucide-react';
 import { useTransitStore } from '../store/useTransitStore';
 import { TRANSLATIONS } from '../i18n/translations';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { exportMapToPng } from '../utils/exportPng';
 import { getMapInstance } from '../utils/mapBridge';
-import { DAY_LABELS_SHORT, formatClockHHMM } from '../utils/clock';
 import { MetropoluxLogo } from './MetropoluxLogo';
-import { ClockDialPicker } from './ClockDialPicker';
+import { ClockPopoverButton } from './ClockPopoverButton';
 import { QuestPanel } from './QuestPanel';
 import type { CloudSyncState } from './CloudSyncModal';
 import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
@@ -39,18 +35,18 @@ export function TopBar({
   onEnterFullscreen,
   onOpenSearch,
   onOpenCloudSync,
+  onOpenLanding,
   cloudSyncStatus = 'idle',
 }: {
   onEnterFullscreen?: () => void;
   onOpenSearch?: () => void;
   onOpenCloudSync?: () => void;
+  onOpenLanding?: () => void;
   cloudSyncStatus?: CloudSyncState;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const clockRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [clockOpen, setClockOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
 
   const language = useTransitStore((s) => s.language);
@@ -58,10 +54,6 @@ export function TopBar({
   const toolMode = useTransitStore((s) => s.toolMode);
   const rightPanelOpen = useTransitStore((s) => s.rightPanelOpen);
   const isPlaying = useTransitStore((s) => s.isPlaying);
-  const simSpeed = useTransitStore((s) => s.simSpeed);
-  const clockMinutes = useTransitStore((s) => s.clockMinutes);
-  const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
-  const simDate = useTransitStore((s) => s.simDate);
   const activeQuest = useTransitStore((s) => s.activeQuest);
   const canUndo = useTransitStore((s) => s.past.length > 0);
   const canRedo = useTransitStore((s) => s.future.length > 0);
@@ -70,10 +62,6 @@ export function TopBar({
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleRightPanel = useTransitStore((s) => s.toggleRightPanel);
   const togglePlaying = useTransitStore((s) => s.togglePlaying);
-  const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
-  const setClockMinutes = useTransitStore((s) => s.setClockMinutes);
-  const setDayOfWeek = useTransitStore((s) => s.setDayOfWeek);
-  const setSimDate = useTransitStore((s) => s.setSimDate);
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
   const setChangelogOpen = useTransitStore((s) => s.setChangelogOpen);
   const importProjectData = useTransitStore((s) => s.importProjectData);
@@ -83,18 +71,15 @@ export function TopBar({
   const t = TRANSLATIONS[language];
 
   useEffect(() => {
-    if (!menuOpen && !clockOpen) return;
+    if (!menuOpen) return;
     const handleOutside = (ev: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(ev.target as Node)) {
         setMenuOpen(false);
       }
-      if (clockRef.current && !clockRef.current.contains(ev.target as Node)) {
-        setClockOpen(false);
-      }
     };
     window.addEventListener('mousedown', handleOutside);
     return () => window.removeEventListener('mousedown', handleOutside);
-  }, [menuOpen, clockOpen]);
+  }, [menuOpen]);
 
   const tools: { id: ToolMode; label: string; icon: React.ReactNode }[] = [
     { id: 'select', label: t.tools.select, icon: <MousePointer2 size={14} /> },
@@ -156,9 +141,17 @@ export function TopBar({
     <header className="mp-topbar">
       {/* Left: Brand + Version pill */}
       <div className="mp-brand">
-        <MetropoluxLogo size={28} className="mp-brand-logo" />
-        <div className="mp-brand-row">
+        <button
+          type="button"
+          className="mp-brand-home-btn"
+          onClick={onOpenLanding}
+          title={language === 'th' ? 'กลับไปหน้าแรก' : 'Back to home'}
+          aria-label={language === 'th' ? 'กลับไปหน้าแรก' : 'Back to home'}
+        >
+          <MetropoluxLogo size={28} className="mp-brand-logo" />
           <span className="mp-brand-title">{t.appName}</span>
+        </button>
+        <div className="mp-brand-row">
           <button
             type="button"
             className="mp-ver-pill"
@@ -213,107 +206,7 @@ export function TopBar({
           {isPlaying ? <Pause size={14} /> : <Play size={14} />}
         </button>
 
-        <div className="mp-dropdown-wrap" ref={clockRef}>
-          <button
-            type="button"
-            className={`mp-icon-btn mp-clock-btn ${clockOpen ? 'is-on' : ''}`}
-            onClick={() => setClockOpen((v) => !v)}
-            title={t.clock.title}
-          >
-            <Clock size={13} />
-            <span className="mp-clock-text">
-              {DAY_LABELS_SHORT[language][dayOfWeek]} {formatClockHHMM(clockMinutes)}
-            </span>
-          </button>
-          {clockOpen && (() => {
-            const isMobile = typeof window !== 'undefined' && window.innerWidth <= 640;
-            const popBody = (
-              <div
-                className="mp-dropdown-menu mp-clock-popover"
-                onClick={(e) => e.stopPropagation()}
-                style={
-                  isMobile
-                    ? {
-                        position: 'fixed',
-                        top: 'max(84px, calc(env(safe-area-inset-top, 0px) + 74px))',
-                        left: 16,
-                        right: 16,
-                        width: 'auto',
-                        maxWidth: 340,
-                        margin: '0 auto',
-                        zIndex: 9995,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        padding: '14px 16px',
-                        borderRadius: 16,
-                        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
-                      }
-                    : { width: 268, padding: '12px 14px' }
-                }
-              >
-                <div className="mp-clock-pop-head" style={{ alignItems: 'center', marginBottom: 4 }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 700 }}>
-                    {language === 'th' ? 'นาฬิกา & ปฏิทิน' : 'Clock & Calendar'}
-                  </span>
-                  {isMobile && (
-                    <button
-                      type="button"
-                      onClick={() => setClockOpen(false)}
-                      aria-label={language === 'th' ? 'ปิด' : 'Close'}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: 24,
-                        height: 24,
-                        borderRadius: 999,
-                        border: '1px solid var(--border)',
-                        background: 'transparent',
-                        color: 'var(--text-secondary)',
-                        padding: 0,
-                      }}
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-                <ClockDialPicker
-                  language={language}
-                  clockMinutes={clockMinutes}
-                  dayOfWeek={dayOfWeek}
-                  simDate={simDate}
-                  simSpeed={simSpeed}
-                  speedLabel={t.tools.speed}
-                  onChangeClockMinutes={setClockMinutes}
-                  onChangeSimDate={setSimDate}
-                  onChangeDayOfWeek={setDayOfWeek}
-                  onChangeSimSpeed={setSimSpeed}
-                />
-              </div>
-            );
-            if (isMobile) {
-              return createPortal(
-                <div
-                  role="dialog"
-                  aria-label={t.clock.title}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={() => setClockOpen(false)}
-                  style={{
-                    position: 'fixed',
-                    inset: 0,
-                    zIndex: 9990,
-                    background: 'rgba(2, 6, 23, 0.38)',
-                    backdropFilter: 'blur(2px)',
-                  }}
-                >
-                  {popBody}
-                </div>,
-                document.body
-              );
-            }
-            return popBody;
-          })()}
-        </div>
+        <ClockPopoverButton />
 
         <button
           type="button"
