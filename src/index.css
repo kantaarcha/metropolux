@@ -22,6 +22,35 @@
   --font-sans: 'Saochingcha', 'Sao Chingcha', 'Noto Sans Thai', 'Google Sans', sans-serif;
 }
 
+@font-face {
+  font-family: 'CMPrasanmit Scaled';
+  src: local('CMPrasanmit'), local('CM Prasanmit'), local('CM-Prasanmit');
+  font-weight: 400;
+  font-style: normal;
+  size-adjust: 128%;
+}
+
+@font-face {
+  font-family: 'CMPrasanmit Scaled';
+  src: local('CMPrasanmit Bold'), local('CM Prasanmit Bold'), local('CM-Prasanmit Bold');
+  font-weight: 700;
+  font-style: normal;
+  size-adjust: 128%;
+}
+
+:root[data-font='fc-sound'] {
+  --font-sans: 'FC Sound', 'FC Sound Regular', 'Noto Sans Thai', 'Google Sans', sans-serif;
+}
+
+:root[data-font='cm-prasanmit'] {
+  --font-sans: 'CMPrasanmit Scaled', 'CMPrasanmit', 'CM Prasanmit', 'Noto Sans Thai', 'Google Sans',
+    sans-serif;
+}
+
+:root[data-font='sarabun'] {
+  --font-sans: 'Sarabun', 'Noto Sans Thai', 'Google Sans', sans-serif;
+}
+
 :root {
   /* Light Theme */
   --bg-app: #f8fafc;

@@ -47,6 +47,28 @@ export const APP_FONT_OPTIONS: Array<{
     noteTh: 'ใช้ฟอนต์ในเครื่องหากติดตั้งไว้',
     noteEn: 'Uses local system font if installed',
   },
+  {
+    id: 'fc-sound',
+    labelTh: 'FC Sound (Regular / Bold)',
+    labelEn: 'FC Sound (Regular / Bold)',
+    cssStack: "'FC Sound', 'FC Sound Regular', 'Noto Sans Thai', 'Google Sans', sans-serif",
+    noteTh: 'ใช้ฟอนต์ในเครื่องหากติดตั้งไว้',
+    noteEn: 'Uses local system font if installed',
+  },
+  {
+    id: 'cm-prasanmit',
+    labelTh: 'CMPrasanmit (ขยายอัตโนมัติ)',
+    labelEn: 'CMPrasanmit (Auto-scaled)',
+    cssStack: "'CMPrasanmit Scaled', 'CMPrasanmit', 'CM Prasanmit', 'Noto Sans Thai', 'Google Sans', sans-serif",
+    noteTh: 'ขยายสัดส่วน 128% อัตโนมัติเพื่อให้ขนาดอ่านสบายขึ้น',
+    noteEn: 'Auto-scaled to 128% for better readability',
+  },
+  {
+    id: 'sarabun',
+    labelTh: 'Sarabun (Regular / Bold)',
+    labelEn: 'Sarabun (Regular / Bold)',
+    cssStack: "'Sarabun', 'Noto Sans Thai', 'Google Sans', sans-serif",
+  },
 ];
 
 export function getFontCssStack(id?: AppFontFamily): string {

@@ -27,7 +27,10 @@ export type AppFontFamily =
   | 'noto-sans-thai-looped'
   | 'browallia-new'
   | 'graphik-th'
-  | 'saochingcha';
+  | 'saochingcha'
+  | 'fc-sound'
+  | 'cm-prasanmit'
+  | 'sarabun';
 
 export type LngLat = [number, number];
 

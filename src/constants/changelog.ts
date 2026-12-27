@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.49.3';
-export const CURRENT_PATCH = 'PATCH 49D';
+export const APP_VERSION = 'v0.49.4';
+export const CURRENT_PATCH = 'PATCH 49E';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 49E',
+    version: 'v0.49.4',
+    titleTh: 'เพิ่มฟอนต์ FC Sound, CMPrasanmit (ขยายขนาด 128% อัตโนมัติ) และ Sarabun',
+    titleEn: 'Added FC Sound, CMPrasanmit (auto-scaled 128%), and Sarabun fonts',
+    notesTh: [
+      'เพิ่มตัวเลือกฟอนต์ Sarabun (โหลดจาก Google Fonts 400–700), FC Sound และ CMPrasanmit ในหน้าตั้งค่าและหน้าลองปรับฟอนต์',
+      'ตั้งค่า @font-face size-adjust: 128% สำหรับ CMPrasanmit เพื่อขยายขนาดตัวอักษรให้อ่านสบายขึ้นเท่าฟอนต์อื่นโดยอัตโนมัติ',
+    ],
+    notesEn: [
+      'Added Sarabun (loaded from Google Fonts 400–700), FC Sound, and CMPrasanmit to Settings and Font Studio',
+      'Configured @font-face size-adjust: 128% for CMPrasanmit so it renders at a balanced readable scale automatically',
+    ],
+  },
   {
     patch: 'PATCH 49D',
     version: 'v0.49.3',
