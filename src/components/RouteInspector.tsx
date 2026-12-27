@@ -66,6 +66,7 @@ export function RouteInspector() {
   const distanceUnit = useTransitStore((s) => s.distanceUnit);
   const speedUnit = useTransitStore((s) => s.speedUnit);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
 
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
@@ -1631,7 +1632,7 @@ export function RouteInspector() {
             const runningVehicles = lineList.reduce((sum, l) => {
               if (isLineClosedByTerminus(l, stations, clockMinutes)) return sum;
               if (l.customTrips && l.customTrips.length > 0) {
-                return sum + getActiveScheduledTrips(l, clockMinutes).length;
+                return sum + getActiveScheduledTrips(l, clockMinutes, dayOfWeek).length;
               }
               const operating = isServiceOperating(
                 resolveTimetableProfile(l),

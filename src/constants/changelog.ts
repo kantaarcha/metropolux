@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.48.1';
-export const CURRENT_PATCH = 'PATCH 47F';
+export const APP_VERSION = 'v0.49.0';
+export const CURRENT_PATCH = 'PATCH 49A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 49A',
+    version: 'v0.49.0',
+    titleTh: 'ถอดช่องเที่ยวแรก/สุดท้าย/ความถี่ออกจากรถไฟ และเพิ่มตัวเลือกวันวิ่ง อา–ส (พร้อม วันธรรมดา/วันหยุด) ที่มีผลจริง',
+    titleEn: 'Removed headway stats from train timetables & added real per-day (Sun–Sat) + weekday/weekend operating schedules',
+    notesTh: [
+      'ซ่อนการ์ด เที่ยวแรก, เที่ยวสุดท้าย, ความถี่, จำนวนเที่ยว และข้อความอ้างอิงรถไฟฟ้าออกจากหน้าตารางเดินรถเมื่อเป็นสายรถไฟ',
+      'เปลี่ยนตัวเลือกวันเป็นปุ่ม อา จ อ พ พฤ ศ ส (พร้อมทางลัด วันธรรมดา / วันหยุด / ทุกวัน) และเพิ่ม daysOfWeek บน ScheduledTrip ให้กำหนดวันวิ่งรายขบวนได้',
+      'เชื่อม isTripOperatingOnDay กับ TransitMap, DepartureBoardModal และ RouteInspector เพื่อให้ขบวนที่ไม่ได้วิ่งในวันนั้นหยุดวิ่งและไม่ขึ้นบนจอบอร์ดจริง',
+    ],
+    notesEn: [
+      'Hidden first/last trip, headway, and total trip summary cards (and metro reference note) for train lines in TimetableModal',
+      'Added a 7-day Sun–Sat selector plus Weekday / Weekend / Daily presets, and stored daysOfWeek on ScheduledTrip so each train can define its exact operating days',
+      'Wired isTripOperatingOnDay into TransitMap, DepartureBoardModal, and RouteInspector so non-operating trains do not run or appear on boards on off-days',
+    ],
+  },
   {
     patch: 'PATCH 47F',
     version: 'v0.48.1',

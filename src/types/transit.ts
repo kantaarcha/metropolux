@@ -118,6 +118,8 @@ export interface ScheduledTrip {
   arriveTime: string;
   /** Optional per-station manual arrival/departure HH:MM overrides edited in TTS (PATCH 42C) */
   stationTimes?: Record<string, { arr?: string; dep?: string }>;
+  /** Operating days of week (0=Sun..6=Sat). Omitted or empty = runs daily (PATCH 49A) */
+  daysOfWeek?: number[];
 }
 
 export interface TransitTrack {

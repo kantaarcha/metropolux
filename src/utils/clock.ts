@@ -70,13 +70,23 @@ export function isStationOpenAt(
   return norm >= openMin || norm < closeMin;
 }
 
+export function isTripOperatingOnDay(
+  trip: { daysOfWeek?: number[] },
+  dayOfWeek: number
+): boolean {
+  if (!trip.daysOfWeek || trip.daysOfWeek.length === 0) return true;
+  const d = ((Math.floor(dayOfWeek) % 7) + 7) % 7;
+  return trip.daysOfWeek.includes(d);
+}
+
 /**
  * Returns trips from a line's customTrips that are actively in transit at clockMinutes,
  * shifting departure/arrival times by delayMinutes (modulo 1440) for overnight safety.
  */
 export function getActiveScheduledTrips(
   line: TransitLine,
-  clockMinutes: number
+  clockMinutes: number,
+  dayOfWeek?: number
 ): Array<{
   tripId: string;
   label: string;
@@ -117,6 +127,7 @@ export function getActiveScheduledTrips(
   const { destinationId: lastBuiltId } = getLineTerminusIds(line);
 
   for (const tr of trips) {
+    if (dayOfWeek !== undefined && !isTripOperatingOnDay(tr, dayOfWeek)) continue;
     const baseD = parseHHMMToMinutes(tr.departTime);
     let baseA = parseHHMMToMinutes(tr.arriveTime);
     if (baseD === null || baseA === null) continue;

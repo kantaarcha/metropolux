@@ -1530,7 +1530,7 @@ export function TransitMap() {
 
           // PATCH 17B/18A/45A/45F: Timetable-driven dispatch locked to TTS & trainSim events
           if (line.customTrips && line.customTrips.length > 0) {
-            const activeTrips = getActiveScheduledTrips(line, smoothClockMin);
+            const activeTrips = getActiveScheduledTrips(line, smoothClockMin, state.dayOfWeek);
             activeTrips.forEach((tr) => {
               const key = `${line.id}__trip_${tr.tripId}`;
               validKeys.add(key);

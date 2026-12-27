@@ -21,6 +21,7 @@ import {
   getActiveScheduledTrips,
   getDayTypeFromDayOfWeek,
   getEffectiveStationDwellMin,
+  isTripOperatingOnDay,
   parseHHMMToMinutes,
 } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
@@ -304,7 +305,7 @@ export function DepartureBoardModal({
       // Scheduled trips (Train or any line with customTrips)
       if (line.customTrips && line.customTrips.length > 0) {
         const liveTripIds = new Set(
-          getActiveScheduledTrips(line, normClock).map((at) => at.tripId)
+          getActiveScheduledTrips(line, normClock, dayOfWeek).map((at) => at.tripId)
         );
         const profile = resolveTimetableProfile(line);
         const outOffset = computeStationOffsetMin(
@@ -324,6 +325,7 @@ export function DepartureBoardModal({
         );
 
         line.customTrips.forEach((tr) => {
+          if (!isTripOperatingOnDay(tr, dayOfWeek)) return;
           const baseD = parseHHMMToMinutes(tr.departTime);
           const baseA = parseHHMMToMinutes(tr.arriveTime);
           if (baseD === null || baseA === null) return;
@@ -622,7 +624,7 @@ export function DepartureBoardModal({
       .filter((r) => filter === 'all' || r.filterGroup === filter)
       .sort((a, b) => a.sortMin - b.sortMin)
       .slice(0, 24);
-  }, [station, passingLines, stations, clockMinutes, activeDayType, boardLang, direction, filter]);
+  }, [station, passingLines, stations, clockMinutes, activeDayType, dayOfWeek, boardLang, direction, filter]);
 
   const ttsRows = useMemo<TtsRow[]>(() => {
     if (!station) return [];
@@ -699,9 +701,10 @@ export function DepartureBoardModal({
 
       if (line.customTrips && line.customTrips.length > 0) {
         const liveTripIds = new Set(
-          getActiveScheduledTrips(line, normClock).map((at) => at.tripId)
+          getActiveScheduledTrips(line, normClock, dayOfWeek).map((at) => at.tripId)
         );
         line.customTrips.forEach((tr) => {
+          if (!isTripOperatingOnDay(tr, dayOfWeek)) return;
           const baseD = parseHHMMToMinutes(tr.departTime);
           const baseA = parseHHMMToMinutes(tr.arriveTime);
           if (baseD === null || baseA === null) return;

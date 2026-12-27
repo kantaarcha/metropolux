@@ -3,12 +3,15 @@ import { ArrowLeftRight, CalendarClock, Clock, Copy, Info, Plus, Trash2, X } fro
 import { getLineStationIds, useTransitStore } from '../store/useTransitStore';
 import {
   computeStationOffsetMin,
+  DAY_LABELS_SHORT,
   formatClockHHMM,
   generateLineTimetable,
   getActiveHeadway,
   getActiveLineSpan,
+  getDayTypeFromDayOfWeek,
   getServicePeriod,
   isLineClosedByTerminus,
+  isTripOperatingOnDay,
   parseHHMMToMinutes,
 } from '../utils/clock';
 import { type DayType } from '../constants/timetables';
@@ -21,6 +24,10 @@ import { getLineBadgeStyle } from '../utils/color';
 import { ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
 import { VehicleTtsModal } from './VehicleTtsModal';
+
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const WEEKDAYS = [1, 2, 3, 4, 5];
+const WEEKEND_DAYS = [0, 6];
 
 function computeTripDurationLabel(departTime: string, arriveTime: string, lang: 'th' | 'en'): string | null {
   const d = parseHHMMToMinutes(departTime);
@@ -46,9 +53,11 @@ export function TimetableModal() {
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const storeDayOfWeek = useTransitStore((s) => s.dayOfWeek);
   const selectedStationId = useTransitStore((s) => s.selectedStationId);
 
-  const [dayType, setDayType] = useState<DayType>('weekday');
+  const [selectedDay, setSelectedDay] = useState<number>(storeDayOfWeek);
+  const dayType: DayType = getDayTypeFromDayOfWeek(selectedDay);
   const [reverseDir, setReverseDir] = useState(false);
   const [stationId, setStationId] = useState<string>('');
   const [tripLabel, setTripLabel] = useState('');
@@ -56,8 +65,13 @@ export function TimetableModal() {
   const [tripDelay, setTripDelay] = useState('0');
   const [tripDepart, setTripDepart] = useState('06:30');
   const [tripArrive, setTripArrive] = useState('08:15');
+  const [tripDays, setTripDays] = useState<number[]>(ALL_DAYS);
   const [showCustomForOther, setShowCustomForOther] = useState(false);
   const [ttsTrip, setTtsTrip] = useState<ScheduledTrip | null>(null);
+
+  useEffect(() => {
+    if (timetableOpen) setSelectedDay(storeDayOfWeek);
+  }, [timetableOpen, storeDayOfWeek]);
 
   const t = TRANSLATIONS[language];
   const lineList = Object.values(lines);
@@ -73,6 +87,8 @@ export function TimetableModal() {
     e.preventDefault();
     if (!activeLine || !tripDepart || !tripArrive) return;
     const parsedDelay = Math.max(0, Math.min(360, Math.round(Number(tripDelay) || 0)));
+    const normalizedDays =
+      tripDays.length === 0 || tripDays.length === 7 ? undefined : [...tripDays].sort((a, b) => a - b);
     const nextTrip: ScheduledTrip = {
       id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       label: tripLabel.trim() || undefined,
@@ -80,6 +96,7 @@ export function TimetableModal() {
       delayMinutes: activeLine.mode === 'train' && parsedDelay > 0 ? parsedDelay : undefined,
       departTime: tripDepart,
       arriveTime: tripArrive,
+      daysOfWeek: normalizedDays,
     };
     updateLine(activeLine.id, {
       customTrips: [...(activeLine.customTrips ?? []), nextTrip],
@@ -119,6 +136,36 @@ export function TimetableModal() {
     updateLine(activeLine.id, {
       customTrips: (activeLine.customTrips ?? []).map((tr) =>
         tr.id === tripId ? { ...tr, delayMinutes: clamped > 0 ? clamped : undefined } : tr
+      ),
+    });
+  };
+
+  const handleToggleTripDay = (tripId: string, day: number) => {
+    if (!activeLine) return;
+    updateLine(activeLine.id, {
+      customTrips: (activeLine.customTrips ?? []).map((tr) => {
+        if (tr.id !== tripId) return tr;
+        const current = tr.daysOfWeek && tr.daysOfWeek.length > 0 ? tr.daysOfWeek : ALL_DAYS;
+        const nextSet = new Set(current);
+        if (nextSet.has(day)) {
+          if (nextSet.size > 1) nextSet.delete(day);
+        } else {
+          nextSet.add(day);
+        }
+        const sorted = Array.from(nextSet).sort((a, b) => a - b);
+        return {
+          ...tr,
+          daysOfWeek: sorted.length === 7 ? undefined : sorted,
+        };
+      }),
+    });
+  };
+
+  const handleSetTripDays = (tripId: string, days: number[] | undefined) => {
+    if (!activeLine) return;
+    updateLine(activeLine.id, {
+      customTrips: (activeLine.customTrips ?? []).map((tr) =>
+        tr.id === tripId ? { ...tr, daysOfWeek: days } : tr
       ),
     });
   };
@@ -292,19 +339,34 @@ export function TimetableModal() {
                 </label>
               </div>
 
-              <div className="mp-tt-subcontrols">
+              <div className="mp-tt-subcontrols" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <div className="mp-tt-seg-toggle" style={{ flexWrap: 'wrap' }}>
+                  {DAY_LABELS_SHORT[language].map((lbl, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={selectedDay === idx ? 'is-active' : ''}
+                      onClick={() => setSelectedDay(idx)}
+                      style={{ minWidth: 32, padding: '4px 7px', fontSize: 11.5 }}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
                 <div className="mp-tt-seg-toggle">
                   <button
                     type="button"
                     className={dayType === 'weekday' ? 'is-active' : ''}
-                    onClick={() => setDayType('weekday')}
+                    onClick={() => setSelectedDay(1)}
+                    style={{ fontSize: 11.5 }}
                   >
                     {t.timetable.weekday}
                   </button>
                   <button
                     type="button"
                     className={dayType === 'weekend' ? 'is-active' : ''}
-                    onClick={() => setDayType('weekend')}
+                    onClick={() => setSelectedDay(0)}
+                    style={{ fontSize: 11.5 }}
                   >
                     {t.timetable.weekend}
                   </button>
@@ -368,21 +430,23 @@ export function TimetableModal() {
                         {formatSystemLabel(activeLine.system, language)}
                       </span>
                     )}
-                    <span className={`mp-tt-status is-${livePeriod}`}>
-                      {closedByTerminus
-                        ? language === 'th'
-                          ? 'ปิดเส้นทาง (เหลือสถานีเปิดไม่ถึง 2 แห่ง)'
-                          : 'Suspended (< 2 open stations)'
-                        : isShortTurn && activeSpan?.effectiveOriginId && activeSpan?.effectiveDestId
-                          ? (() => {
-                              const o = stations[activeSpan.effectiveOriginId];
-                              const d = stations[activeSpan.effectiveDestId];
-                              const oname = (language === 'th' ? o?.nameTh : o?.nameEn) || o?.code || '';
-                              const dname = (language === 'th' ? d?.nameTh : d?.nameEn) || d?.code || '';
-                              return `${periodLabel[livePeriod]} · ${language === 'th' ? 'ตัดช่วง' : 'Short-turn'}: ${oname} ↔ ${dname}`;
-                            })()
-                          : periodLabel[livePeriod]}
-                    </span>
+                    {activeLine.mode !== 'train' && (
+                      <span className={`mp-tt-status is-${livePeriod}`}>
+                        {closedByTerminus
+                          ? language === 'th'
+                            ? 'ปิดเส้นทาง (เหลือสถานีเปิดไม่ถึง 2 แห่ง)'
+                            : 'Suspended (< 2 open stations)'
+                          : isShortTurn && activeSpan?.effectiveOriginId && activeSpan?.effectiveDestId
+                            ? (() => {
+                                const o = stations[activeSpan.effectiveOriginId];
+                                const d = stations[activeSpan.effectiveDestId];
+                                const oname = (language === 'th' ? o?.nameTh : o?.nameEn) || o?.code || '';
+                                const dname = (language === 'th' ? d?.nameTh : d?.nameEn) || d?.code || '';
+                                return `${periodLabel[livePeriod]} · ${language === 'th' ? 'ตัดช่วง' : 'Short-turn'}: ${oname} ↔ ${dname}`;
+                              })()
+                            : periodLabel[livePeriod]}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -393,55 +457,59 @@ export function TimetableModal() {
               </div>
             </div>
 
-            <div className="mp-tt-stats-grid">
-              <div className="mp-tt-stat">
-                <span>{t.timetable.firstTrip}</span>
-                <strong>{timetableData.tt.firstDeparture}</strong>
-              </div>
-              <div className="mp-tt-stat">
-                <span>{t.timetable.lastTrip}</span>
-                <strong>{timetableData.tt.lastDeparture}</strong>
-              </div>
-              <div className="mp-tt-stat">
-                <span>{t.timetable.peakHeadway}</span>
-                <strong>
-                  {timetableData.tt.profile.peakHeadwayMin} {t.timetable.minUnit}
-                </strong>
-              </div>
-              <div className="mp-tt-stat">
-                <span>{t.timetable.offPeakHeadway}</span>
-                <strong>
-                  {dayType === 'weekend'
-                    ? timetableData.tt.profile.weekendHeadwayMin
-                    : timetableData.tt.profile.offPeakHeadwayMin}{' '}
-                  {t.timetable.minUnit}
-                </strong>
-              </div>
-              <div className="mp-tt-stat">
-                <span>{t.timetable.totalTrips}</span>
-                <strong>{timetableData.tt.totalTrips}</strong>
-              </div>
-              <div className="mp-tt-stat">
-                <span>{t.timetable.currentHeadway}</span>
-                <strong>
-                  {livePeriod === 'closed'
-                    ? '—'
-                    : `${liveHeadway} ${t.timetable.minUnit}`}
-                </strong>
-              </div>
-            </div>
+            {activeLine.mode !== 'train' && (
+              <>
+                <div className="mp-tt-stats-grid">
+                  <div className="mp-tt-stat">
+                    <span>{t.timetable.firstTrip}</span>
+                    <strong>{timetableData.tt.firstDeparture}</strong>
+                  </div>
+                  <div className="mp-tt-stat">
+                    <span>{t.timetable.lastTrip}</span>
+                    <strong>{timetableData.tt.lastDeparture}</strong>
+                  </div>
+                  <div className="mp-tt-stat">
+                    <span>{t.timetable.peakHeadway}</span>
+                    <strong>
+                      {timetableData.tt.profile.peakHeadwayMin} {t.timetable.minUnit}
+                    </strong>
+                  </div>
+                  <div className="mp-tt-stat">
+                    <span>{t.timetable.offPeakHeadway}</span>
+                    <strong>
+                      {dayType === 'weekend'
+                        ? timetableData.tt.profile.weekendHeadwayMin
+                        : timetableData.tt.profile.offPeakHeadwayMin}{' '}
+                      {t.timetable.minUnit}
+                    </strong>
+                  </div>
+                  <div className="mp-tt-stat">
+                    <span>{t.timetable.totalTrips}</span>
+                    <strong>{timetableData.tt.totalTrips}</strong>
+                  </div>
+                  <div className="mp-tt-stat">
+                    <span>{t.timetable.currentHeadway}</span>
+                    <strong>
+                      {livePeriod === 'closed'
+                        ? '—'
+                        : `${liveHeadway} ${t.timetable.minUnit}`}
+                    </strong>
+                  </div>
+                </div>
 
-            <div className="mp-tt-ref-note">
-              <Info size={13} />
-              <span>
-                {language === 'th'
-                  ? timetableData.tt.profile.referenceTh
-                  : timetableData.tt.profile.referenceEn}
-                {timetableData.tt.stationOffsetMin > 0
-                  ? ` · +${timetableData.tt.stationOffsetMin} ${t.timetable.minUnit} ${t.timetable.fromTerminus}`
-                  : ''}
-              </span>
-            </div>
+                <div className="mp-tt-ref-note">
+                  <Info size={13} />
+                  <span>
+                    {language === 'th'
+                      ? timetableData.tt.profile.referenceTh
+                      : timetableData.tt.profile.referenceEn}
+                    {timetableData.tt.stationOffsetMin > 0
+                      ? ` · +${timetableData.tt.stationOffsetMin} ${t.timetable.minUnit} ${t.timetable.fromTerminus}`
+                      : ''}
+                  </span>
+                </div>
+              </>
+            )}
 
             {/* Custom Origin -> Destination Scheduled Trips (Required/Default for Train) */}
             {(activeLine.mode === 'train' || showCustomForOther || customTrips.length > 0) ? (
@@ -541,6 +609,73 @@ export function TimetableModal() {
                   </button>
                 </form>
 
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '6px 0 2px',
+                  }}
+                >
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginRight: 2 }}>
+                    {language === 'th' ? 'วันที่วิ่ง:' : 'Runs on:'}
+                  </span>
+                  {DAY_LABELS_SHORT[language].map((lbl, idx) => {
+                    const active = tripDays.includes(idx);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          setTripDays((prev) => {
+                            if (prev.includes(idx)) {
+                              return prev.length > 1 ? prev.filter((d) => d !== idx) : prev;
+                            }
+                            return [...prev, idx].sort((a, b) => a - b);
+                          });
+                        }}
+                        style={{
+                          padding: '2px 7px',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          borderRadius: 6,
+                          border: `1px solid ${active ? 'var(--accent, #2563eb)' : 'var(--border)'}`,
+                          background: active ? 'var(--accent, #2563eb)' : 'transparent',
+                          color: active ? '#fff' : 'var(--text-secondary)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    className="mp-link-btn"
+                    style={{ fontSize: 10.5, marginLeft: 4 }}
+                    onClick={() => setTripDays(WEEKDAYS)}
+                  >
+                    {t.timetable.weekday}
+                  </button>
+                  <button
+                    type="button"
+                    className="mp-link-btn"
+                    style={{ fontSize: 10.5 }}
+                    onClick={() => setTripDays(WEEKEND_DAYS)}
+                  >
+                    {t.timetable.weekend}
+                  </button>
+                  <button
+                    type="button"
+                    className="mp-link-btn"
+                    style={{ fontSize: 10.5 }}
+                    onClick={() => setTripDays(ALL_DAYS)}
+                  >
+                    {language === 'th' ? 'ทุกวัน' : 'Daily'}
+                  </button>
+                </div>
+
                 {customTrips.length === 0 ? (
                   <div className="mp-tt-custom-empty">
                     {language === 'th'
@@ -552,10 +687,34 @@ export function TimetableModal() {
                     {customTrips.map((tr) => {
                       const dur = computeTripDurationLabel(tr.departTime, tr.arriveTime, language);
                       const delay = activeLine.mode === 'train' ? tr.delayMinutes ?? 0 : 0;
+                      const runsToday = isTripOperatingOnDay(tr, selectedDay);
+                      const activeDays =
+                        tr.daysOfWeek && tr.daysOfWeek.length > 0 ? tr.daysOfWeek : ALL_DAYS;
                       return (
-                        <div key={tr.id} className="mp-tt-trip-row">
+                        <div
+                          key={tr.id}
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 4,
+                            opacity: runsToday ? 1 : 0.56,
+                          }}
+                        >
+                        <div className="mp-tt-trip-row">
                           <span className="mp-tt-trip-name">
                             {tr.label || (language === 'th' ? 'เที่ยวรถ' : 'Trip')}
+                            {!runsToday && (
+                              <span
+                                style={{
+                                  marginLeft: 6,
+                                  fontSize: 10,
+                                  fontWeight: 600,
+                                  color: '#94a3b8',
+                                }}
+                              >
+                                ({language === 'th' ? 'ไม่วิ่งวันนี้' : 'Off today'})
+                              </span>
+                            )}
                           </span>
                           <span className="mp-tt-trip-times">
                             <strong>{tr.departTime}</strong>
@@ -624,6 +783,63 @@ export function TimetableModal() {
                               <Trash2 size={12} />
                             </button>
                           </div>
+                        </div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '0 6px 6px',
+                          }}
+                        >
+                          {DAY_LABELS_SHORT[language].map((lbl, idx) => {
+                            const on = activeDays.includes(idx);
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => handleToggleTripDay(tr.id, idx)}
+                                style={{
+                                  padding: '1px 6px',
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  borderRadius: 5,
+                                  border: `1px solid ${on ? 'var(--accent, #2563eb)' : 'var(--border)'}`,
+                                  background: on ? 'color-mix(in srgb, var(--accent, #2563eb) 18%, transparent)' : 'transparent',
+                                  color: on ? 'var(--accent, #2563eb)' : 'var(--text-secondary)',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {lbl}
+                              </button>
+                            );
+                          })}
+                          <button
+                            type="button"
+                            className="mp-link-btn"
+                            style={{ fontSize: 10, marginLeft: 4 }}
+                            onClick={() => handleSetTripDays(tr.id, WEEKDAYS)}
+                          >
+                            {t.timetable.weekday}
+                          </button>
+                          <button
+                            type="button"
+                            className="mp-link-btn"
+                            style={{ fontSize: 10 }}
+                            onClick={() => handleSetTripDays(tr.id, WEEKEND_DAYS)}
+                          >
+                            {t.timetable.weekend}
+                          </button>
+                          <button
+                            type="button"
+                            className="mp-link-btn"
+                            style={{ fontSize: 10 }}
+                            onClick={() => handleSetTripDays(tr.id, undefined)}
+                          >
+                            {language === 'th' ? 'ทุกวัน' : 'Daily'}
+                          </button>
+                        </div>
                         </div>
                       );
                     })}
