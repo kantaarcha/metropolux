@@ -43,8 +43,8 @@ export const APP_FONT_OPTIONS: Array<{
     labelTh: 'CMPrasanmit (ขยายอัตโนมัติ)',
     labelEn: 'CMPrasanmit (Auto-scaled)',
     cssStack: "'CMPrasanmit Scaled', 'CMPrasanmit', 'CM Prasanmit', 'Noto Sans Thai', 'Google Sans', sans-serif",
-    noteTh: 'ขยายสัดส่วน 128% อัตโนมัติเพื่อให้ขนาดอ่านสบายขึ้น',
-    noteEn: 'Auto-scaled to 128% for better readability',
+    noteTh: 'ขยายสัดส่วน 155% อัตโนมัติเพื่อให้ขนาดอ่านสบายขึ้น',
+    noteEn: 'Auto-scaled to 155% for better readability',
   },
 ];
 

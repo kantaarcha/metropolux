@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.0';
-export const CURRENT_PATCH = 'PATCH 50A';
+export const APP_VERSION = 'v0.50.1';
+export const CURRENT_PATCH = 'PATCH 50B';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50B',
+    version: 'v0.50.1',
+    titleTh: 'ขยาย CMPrasanmit เป็น 155%, แก้สระไทยบน–ล่างโดนตัดขอบ และให้ TTS/การ์ดทุกใบใช้ฟอนต์ตามที่ผู้ใช้เลือก',
+    titleEn: 'Enlarged CMPrasanmit to 155%, fixed Thai diacritic clipping & synced TTS/all cards with user font preference',
+    notesTh: [
+      'ขยายขนาด CMPrasanmit จาก 128% เป็น 155% พร้อมตั้ง ascent-override / descent-override เพื่อไม่ให้สระบนล่างขาด',
+      'เพิ่มพื้นที่แนวตั้งให้ .mp-mq-clip, .mp-st-sign-title, .mp-st-sign-sub, .mp-wf-fc-stop-name และ .mp-sp-name เพื่อไม่ให้สระ ุ ู ั ิ ี วรรณยุกต์โดนตัดขอบ',
+      'แทนที่ค่า font-family ที่ฝังตายตัว (Google Sans) ด้วย var(--font-sans) และเชื่อม --font-th / --font-en / --font-meta เข้ากับ StationCard, TTS และการ์ดทั้งหมด',
+    ],
+    notesEn: [
+      'Scaled CMPrasanmit from 128% to 155% with ascent/descent overrides for proper Thai vowel clearance',
+      'Added vertical breathing room on .mp-mq-clip, .mp-st-sign-title, .mp-st-sign-sub, .mp-wf-fc-stop-name, and .mp-sp-name so Thai upper/lower vowels never clip',
+      'Replaced hardcoded Google Sans font-family declarations with var(--font-sans) and wired --font-th / --font-en / --font-meta into StationCard, TTS, and all cards',
+    ],
+  },
   {
     patch: 'PATCH 50A',
     version: 'v0.50.0',
