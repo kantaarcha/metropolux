@@ -177,7 +177,7 @@ export const TRANSLATIONS: Record<
   }
 > = {
   th: {
-    appName: 'Metroprologue',
+    appName: 'Metropolux',
     tagline: 'แซนด์บ็อกซ์ออกแบบโครงข่ายขนส่ง',
     tools: {
       select: 'เลือก',
@@ -197,7 +197,7 @@ export const TRANSLATIONS: Record<
       exportJson: 'ส่งออก JSON',
       importJson: 'นำเข้า JSON',
       jumpCity: 'ไปที่เมือง',
-      importError: 'ไฟล์ JSON ไม่ถูกต้อง หรือไม่ตรงรูปแบบ Metroprologue (schemaVersion: 1)',
+      importError: 'ไฟล์ JSON ไม่ถูกต้อง หรือไม่ตรงรูปแบบ Metropolux (schemaVersion: 1)',
       settings: 'ผู้ใช้ & ตั้งค่า',
       undo: 'ย้อนกลับ (Ctrl+Z)',
       redo: 'ทำซ้ำ (Ctrl+Shift+Z)',
@@ -363,7 +363,7 @@ export const TRANSLATIONS: Record<
     defaultLineName: 'สายใหม่',
   },
   en: {
-    appName: 'Metroprologue',
+    appName: 'Metropolux',
     tagline: 'Transit Network Sandbox',
     tools: {
       select: 'Select / Drag',

@@ -10,6 +10,7 @@ import {
 import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
+import { MetropoluxLogo } from './MetropoluxLogo';
 import { sfx } from '../utils/sound';
 
 interface LandingScreenProps {
@@ -44,7 +45,7 @@ export function LandingScreen({ open, onStart, onOpenCloudSync }: LandingScreenP
   const hasSave = lineList.length > 0 || activeStations.length > 0;
 
   return (
-    <div className="mp-landing-overlay" role="dialog" aria-modal="true" aria-label="Metroprologue">
+    <div className="mp-landing-overlay" role="dialog" aria-modal="true" aria-label="Metropolux">
       {/* Animated underground tunnel & volumetric station spotlight backdrop */}
       <div className="mp-tunnel-bg" aria-hidden="true">
         <div className="mp-tunnel-glow" />
@@ -82,13 +83,13 @@ export function LandingScreen({ open, onStart, onOpenCloudSync }: LandingScreenP
       {/* Centered Save-Game Card */}
       <div className="mp-landing-card">
         <div className="mp-landing-brand">
-          <img src="/logo.svg" alt="Metroprologue" className="mp-landing-logo" />
+          <MetropoluxLogo size={64} className="mp-landing-logo" />
           <span className="mp-landing-version">
             {CURRENT_PATCH} · {APP_VERSION}
           </span>
         </div>
 
-        <h1 className="mp-landing-title">METROPROLOGUE</h1>
+        <h1 className="mp-landing-title">METROPOLUX</h1>
         <p className="mp-landing-sub">
           {language === 'th'
             ? 'ออกแบบโครงข่ายรถไฟฟ้าและระบบรางพร้อมจำลองตารางเดินรถ'

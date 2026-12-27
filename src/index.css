@@ -10,14 +10,6 @@
   --font-sans: 'Noto Sans Thai Looped', 'Google Sans', 'Noto Sans Thai', sans-serif;
 }
 
-:root[data-font='browallia-new'] {
-  --font-sans: 'Browallia New', 'BrowalliaUPC', 'Noto Sans Thai Looped', 'Google Sans', sans-serif;
-}
-
-:root[data-font='graphik-th'] {
-  --font-sans: 'Graphik TH', 'Graphik Thai', 'Noto Sans Thai', 'Google Sans', sans-serif;
-}
-
 :root[data-font='saochingcha'] {
   --font-sans: 'Saochingcha', 'Sao Chingcha', 'Noto Sans Thai', 'Google Sans', sans-serif;
 }
@@ -36,10 +28,6 @@
   font-weight: 700;
   font-style: normal;
   size-adjust: 128%;
-}
-
-:root[data-font='fc-sound'] {
-  --font-sans: 'FC Sound', 'FC Sound Regular', 'Noto Sans Thai', 'Google Sans', sans-serif;
 }
 
 :root[data-font='cm-prasanmit'] {

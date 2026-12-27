@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Clock,
   Cloud,
+  Compass,
   Download,
   FolderDown,
   GitBranch,
@@ -28,6 +29,9 @@ import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { exportMapToPng } from '../utils/exportPng';
 import { getMapInstance } from '../utils/mapBridge';
 import { DAY_LABELS_SHORT, formatClockHHMM } from '../utils/clock';
+import { MetropoluxLogo } from './MetropoluxLogo';
+import { ClockDialPicker } from './ClockDialPicker';
+import { QuestPanel } from './QuestPanel';
 import type { CloudSyncState } from './CloudSyncModal';
 import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
 
@@ -47,6 +51,7 @@ export function TopBar({
   const clockRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [clockOpen, setClockOpen] = useState(false);
+  const [questOpen, setQuestOpen] = useState(false);
 
   const language = useTransitStore((s) => s.language);
   const mapStyle = useTransitStore((s) => s.mapStyle);
@@ -56,6 +61,8 @@ export function TopBar({
   const simSpeed = useTransitStore((s) => s.simSpeed);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
+  const simDate = useTransitStore((s) => s.simDate);
+  const activeQuest = useTransitStore((s) => s.activeQuest);
   const canUndo = useTransitStore((s) => s.past.length > 0);
   const canRedo = useTransitStore((s) => s.future.length > 0);
 
@@ -66,6 +73,7 @@ export function TopBar({
   const setSimSpeed = useTransitStore((s) => s.setSimSpeed);
   const setClockMinutes = useTransitStore((s) => s.setClockMinutes);
   const setDayOfWeek = useTransitStore((s) => s.setDayOfWeek);
+  const setSimDate = useTransitStore((s) => s.setSimDate);
   const setSettingsOpen = useTransitStore((s) => s.setSettingsOpen);
   const setChangelogOpen = useTransitStore((s) => s.setChangelogOpen);
   const importProjectData = useTransitStore((s) => s.importProjectData);
@@ -144,10 +152,11 @@ export function TopBar({
   };
 
   return (
+    <>
     <header className="mp-topbar">
       {/* Left: Brand + Version pill */}
       <div className="mp-brand">
-        <img src="/logo.svg" alt="Metroprologue" className="mp-brand-logo" />
+        <MetropoluxLogo size={28} className="mp-brand-logo" />
         <div className="mp-brand-row">
           <span className="mp-brand-title">{t.appName}</span>
           <button
@@ -226,11 +235,11 @@ export function TopBar({
                   isMobile
                     ? {
                         position: 'fixed',
-                        top: 'max(96px, calc(env(safe-area-inset-top, 0px) + 88px))',
+                        top: 'max(84px, calc(env(safe-area-inset-top, 0px) + 74px))',
                         left: 16,
                         right: 16,
                         width: 'auto',
-                        maxWidth: 360,
+                        maxWidth: 340,
                         margin: '0 auto',
                         zIndex: 9995,
                         display: 'flex',
@@ -239,92 +248,47 @@ export function TopBar({
                         borderRadius: 16,
                         boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
                       }
-                    : undefined
+                    : { width: 268, padding: '12px 14px' }
                 }
               >
-                <div className="mp-clock-pop-head" style={{ alignItems: 'center' }}>
-                  <span>
-                    {DAY_LABELS_SHORT[language][dayOfWeek]} ·{' '}
-                    {dayOfWeek === 0 || dayOfWeek === 6
-                      ? language === 'th'
-                        ? 'วันหยุด'
-                        : 'Weekend'
-                      : language === 'th'
-                        ? 'วันธรรมดา'
-                        : 'Weekday'}
+                <div className="mp-clock-pop-head" style={{ alignItems: 'center', marginBottom: 4 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 700 }}>
+                    {language === 'th' ? 'นาฬิกา & ปฏิทิน' : 'Clock & Calendar'}
                   </span>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <strong>{formatClockHHMM(clockMinutes)}</strong>
-                    {isMobile && (
-                      <button
-                        type="button"
-                        onClick={() => setClockOpen(false)}
-                        aria-label={language === 'th' ? 'ปิด' : 'Close'}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          width: 24,
-                          height: 24,
-                          borderRadius: 999,
-                          border: '1px solid var(--border)',
-                          background: 'transparent',
-                          color: 'var(--text-secondary)',
-                          padding: 0,
-                        }}
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </div>
+                  {isMobile && (
+                    <button
+                      type="button"
+                      onClick={() => setClockOpen(false)}
+                      aria-label={language === 'th' ? 'ปิด' : 'Close'}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: 24,
+                        height: 24,
+                        borderRadius: 999,
+                        border: '1px solid var(--border)',
+                        background: 'transparent',
+                        color: 'var(--text-secondary)',
+                        padding: 0,
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
                 </div>
-                <div className="mp-clock-days" role="group" aria-label="Day of week">
-                  {DAY_LABELS_SHORT[language].map((lbl, idx) => {
-                    const isWeekend = idx === 0 || idx === 6;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        className={`mp-clock-day-btn ${dayOfWeek === idx ? 'is-active' : ''} ${
-                          isWeekend ? 'is-weekend' : ''
-                        }`}
-                        onClick={() => setDayOfWeek(idx)}
-                      >
-                        {lbl}
-                      </button>
-                    );
-                  })}
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={1439}
-                  step={5}
-                  value={Math.floor(clockMinutes)}
-                  onChange={(e) => setClockMinutes(parseInt(e.target.value, 10))}
-                  className="mp-clock-slider"
+                <ClockDialPicker
+                  language={language}
+                  clockMinutes={clockMinutes}
+                  dayOfWeek={dayOfWeek}
+                  simDate={simDate}
+                  simSpeed={simSpeed}
+                  speedLabel={t.tools.speed}
+                  onChangeClockMinutes={setClockMinutes}
+                  onChangeSimDate={setSimDate}
+                  onChangeDayOfWeek={setDayOfWeek}
+                  onChangeSimSpeed={setSimSpeed}
                 />
-                <div className="mp-clock-ticks">
-                  <button type="button" onClick={() => setClockMinutes(0)}>00:00</button>
-                  <button type="button" onClick={() => setClockMinutes(360)}>06:00</button>
-                  <button type="button" onClick={() => setClockMinutes(480)}>08:00</button>
-                  <button type="button" onClick={() => setClockMinutes(720)}>12:00</button>
-                  <button type="button" onClick={() => setClockMinutes(1080)}>18:00</button>
-                  <button type="button" onClick={() => setClockMinutes(1380)}>23:00</button>
-                </div>
-                <div className="mp-clock-speed-row">
-                  <span>{t.tools.speed}</span>
-                  <input
-                    type="range"
-                    className="mp-speed-slider"
-                    min={0.5}
-                    max={4}
-                    step={0.5}
-                    value={simSpeed}
-                    onChange={(e) => setSimSpeed(parseFloat(e.target.value))}
-                  />
-                  <strong>{simSpeed}x</strong>
-                </div>
               </div>
             );
             if (isMobile) {
@@ -350,6 +314,29 @@ export function TopBar({
             return popBody;
           })()}
         </div>
+
+        <button
+          type="button"
+          className={`mp-icon-btn ${activeQuest ? 'is-on' : ''}`}
+          onClick={() => setQuestOpen(true)}
+          title={language === 'th' ? 'ภารกิจรับ–ส่งประชาชน' : 'Passenger Quests'}
+          style={{ position: 'relative' }}
+        >
+          <Compass size={14} />
+          {activeQuest && (
+            <span
+              style={{
+                position: 'absolute',
+                top: 4,
+                right: 4,
+                width: 6,
+                height: 6,
+                borderRadius: 999,
+                background: '#f59e0b',
+              }}
+            />
+          )}
+        </button>
 
         <div className="mp-tb-divider mp-hide-sm" />
 
@@ -490,5 +477,7 @@ export function TopBar({
         </button>
       </div>
     </header>
+    <QuestPanel open={questOpen} onClose={() => setQuestOpen(false)} />
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import {
   getLineStationIds,
@@ -11,6 +11,7 @@ import { resolveTimetableProfile } from '../constants/timetables';
 import { computeTotalLineTravelMin, formatClockHHMM, parseHHMMToMinutes } from '../utils/clock';
 import { segmentThaiWords, splitPipeLines } from '../utils/textBreak';
 import { getLineBadgeStyle } from '../utils/color';
+import { sfx } from '../utils/sound';
 import { VehicleTtsModal } from './VehicleTtsModal';
 import { MarqueeText } from './MarqueeText';
 
@@ -20,9 +21,57 @@ export function VehicleFollowCard() {
   const stations = useTransitStore((s) => s.stations);
   const transfers = useTransitStore((s) => s.transfers);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const soundEnabled = useTransitStore((s) => s.soundEnabled);
   const snapshot = useFollowStore((s) => s.snapshot);
   const stopFollowing = useFollowStore((s) => s.stopFollowing);
   const [ttsOpen, setTtsOpen] = useState(false);
+  const prevStoppedRef = useRef<{ vehicleKey: string; stationId: string | null }>({
+    vehicleKey: '',
+    stationId: null,
+  });
+
+  useEffect(() => {
+    if (!snapshot) {
+      prevStoppedRef.current = { vehicleKey: '', stationId: null };
+      return;
+    }
+    const ln = lines[snapshot.lineId];
+    if (!ln) return;
+    const fIds = getLineStationIds(ln);
+    const aIds = fIds.slice(snapshot.startIdx, snapshot.endIdx + 1);
+    const oIds = snapshot.goingForward ? aIds : [...aIds].reverse();
+    const sCount = oIds.length;
+    const dU = Math.max(0, Math.min(1, snapshot.goingForward ? snapshot.u : 1 - snapshot.u));
+    const rF = snapshot.stationFracs;
+    const dF =
+      rF && rF.length === sCount
+        ? snapshot.goingForward
+          ? rF
+          : [...rF].reverse().map((f) => 1 - f)
+        : oIds.map((_, i) => i / Math.max(1, sCount - 1));
+    const sk = new Set(ln.skippedStationIds ?? []);
+    const atI = dF.findIndex((f) => Math.abs(dU - f) <= 0.012);
+    const curId = atI >= 0 && !sk.has(oIds[atI]) ? oIds[atI] : null;
+
+    const prev = prevStoppedRef.current;
+    if (prev.vehicleKey === snapshot.key) {
+      if (prev.stationId === null && curId !== null) {
+        if (soundEnabled) sfx.trainArrive();
+        const st = useTransitStore.getState();
+        const q = st.activeQuest;
+        if (q) {
+          if (!q.boarded && q.originStationId === curId) {
+            st.markQuestBoarded();
+          } else if (q.boarded && q.destStationId === curId) {
+            st.completeActiveQuest();
+          }
+        }
+      } else if (prev.stationId !== null && curId === null) {
+        if (soundEnabled) sfx.trainDepart();
+      }
+    }
+    prevStoppedRef.current = { vehicleKey: snapshot.key, stationId: curId };
+  }, [snapshot, lines, soundEnabled]);
 
   if (!snapshot) return null;
   const line = lines[snapshot.lineId];

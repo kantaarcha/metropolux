@@ -73,7 +73,6 @@ export function RouteInspector() {
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
   const removeLineSegment = useTransitStore((s) => s.removeLineSegment);
-  const removeLineSegmentRange = useTransitStore((s) => s.removeLineSegmentRange);
   const updateLine = useTransitStore((s) => s.updateLine);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
@@ -89,8 +88,6 @@ export function RouteInspector() {
 
   const [rangeFromId, setRangeFromId] = useState('');
   const [rangeToId, setRangeToId] = useState('');
-  const [rangeGrade, setRangeGrade] = useState<TrackGrade>('elevated');
-  const [showPerSegment, setShowPerSegment] = useState(false);
   const [reverseDiagram, setReverseDiagram] = useState(false);
   const [tripLineId, setTripLineId] = useState('');
   const [tripFromId, setTripFromId] = useState('');
@@ -1391,7 +1388,6 @@ export function RouteInspector() {
                           onClick={() => {
                             setRangeFromId(r.fromId);
                             setRangeToId(r.toId);
-                            setRangeGrade(r.grade);
                           }}
                           title={
                             language === 'th'
@@ -1414,51 +1410,15 @@ export function RouteInspector() {
 
                   <div className="mp-grade-editor">
                     <div className="mp-grade-editor-title">
-                      {language === 'th' ? 'แก้ไขช่วงสถานี' : 'Edit station range'}
+                      {language === 'th' ? 'ตั้งระดับสถานีทั้งหมด' : 'Set all station grades'}
                     </div>
-                    <div className="mp-range-stack">
-                      <label className="mp-range-field">
-                        <span>{language === 'th' ? 'เริ่ม' : 'From'}</span>
-                        <select
-                          className="mp-select-input"
-                          value={effFrom}
-                          onChange={(e) => setRangeFromId(e.target.value)}
-                          aria-label={language === 'th' ? 'สถานีเริ่มต้น' : 'From station'}
-                        >
-                          {orderedIds.map((sid) => (
-                            <option key={`from-${sid}`} value={sid}>
-                              {formatStLabel(sid)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="mp-range-field">
-                        <span>{language === 'th' ? 'ถึง' : 'To'}</span>
-                        <select
-                          className="mp-select-input"
-                          value={effTo}
-                          onChange={(e) => setRangeToId(e.target.value)}
-                          aria-label={language === 'th' ? 'สถานีปลายทาง' : 'To station'}
-                        >
-                          {orderedIds.map((sid) => (
-                            <option key={`to-${sid}`} value={sid}>
-                              {formatStLabel(sid)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-
-                    {/* Calm segmented control */}
-                    <div className="mp-grade-seg" role="radiogroup">
+                    <div className="mp-grade-seg" role="group">
                       {GRADES.map((g) => (
                         <button
                           key={g}
                           type="button"
-                          role="radio"
-                          aria-checked={rangeGrade === g}
-                          className={`mp-grade-seg-btn ${rangeGrade === g ? 'is-active' : ''}`}
-                          onClick={() => setRangeGrade(g)}
+                          className="mp-grade-seg-btn"
+                          onClick={() => updateStationsGrade(orderedIds, g)}
                         >
                           <i
                             className="mp-st-grade-dot"
@@ -1468,72 +1428,9 @@ export function RouteInspector() {
                         </button>
                       ))}
                     </div>
-
-                    <div className="mp-grade-editor-actions">
-                      <button
-                        type="button"
-                        className="mp-btn-primary mp-range-apply-btn"
-                        disabled={effFrom === effTo}
-                        onClick={() => {
-                          const iA = orderedIds.indexOf(effFrom);
-                          const iB = orderedIds.indexOf(effTo);
-                          if (iA < 0 || iB < 0) return;
-                          const lo = Math.min(iA, iB);
-                          const hi = Math.max(iA, iB);
-                          updateStationsGrade(orderedIds.slice(lo, hi + 1), rangeGrade);
-                        }}
-                      >
-                        {language === 'th' ? 'ใช้กับช่วงนี้' : 'Apply range'}
-                      </button>
-                      <button
-                        type="button"
-                        className="mp-btn-ghost mp-range-all-btn"
-                        onClick={() => {
-                          updateStationsGrade(orderedIds, rangeGrade);
-                        }}
-                      >
-                        {language === 'th' ? 'ทั้งสาย' : 'Whole line'}
-                      </button>
-                      <button
-                        type="button"
-                        className="mp-mini-btn is-danger"
-                        title={
-                          language === 'th'
-                            ? 'ลบช่วงเส้นทางที่เลือก (จาก → ไป)'
-                            : 'Delete selected segment range (From → To)'
-                        }
-                        onClick={() => {
-                          const fLabel = formatStLabel(effFrom);
-                          const tLabel = formatStLabel(effTo);
-                          const msg =
-                            language === 'th'
-                              ? `ต้องการลบเส้นทางช่วง "${fLabel}" → "${tLabel}" หรือไม่?\n(สถานีที่ไม่มีสายอื่นจะยังคงอยู่เป็นสถานีอิสระ)`
-                              : `Delete route segment "${fLabel}" → "${tLabel}"?\n(Stations without other lines remain as standalone stations.)`;
-                          if (window.confirm(msg)) {
-                            removeLineSegmentRange(activeLine.id, effFrom, effTo);
-                          }
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    className="mp-seg-toggle-btn"
-                    onClick={() => setShowPerSegment((v) => !v)}
-                  >
-                    <span>
-                      {language === 'th'
-                        ? `ตั้งระดับรายสถานี (${orderedIds.length})`
-                        : `Station grades (${orderedIds.length})`}
-                    </span>
-                    {showPerSegment ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                  </button>
-
-                  {showPerSegment && (
-                    <div className="mp-segment-list">
+                  <div className="mp-segment-list">
                       {orderedIds.map((sid) => {
                         const st = stations[sid];
                         if (!st) return null;
@@ -1617,7 +1514,6 @@ export function RouteInspector() {
                         </div>
                       )}
                     </div>
-                  )}
                 </div>
               );
             })()}

@@ -25,12 +25,29 @@ export type MapStyle = 'light' | 'dark' | 'satellite';
 export type AppFontFamily =
   | 'google-sans'
   | 'noto-sans-thai-looped'
-  | 'browallia-new'
-  | 'graphik-th'
-  | 'saochingcha'
-  | 'fc-sound'
   | 'cm-prasanmit'
-  | 'sarabun';
+  | 'sarabun'
+  | 'saochingcha';
+
+export type StationSignPattern =
+  | 'clean'
+  | 'grid'
+  | 'stripes'
+  | 'chevron'
+  | 'thai-kranok'
+  | 'thai-prajamjam'
+  | 'thai-diamond'
+  | 'thai-wave';
+
+export interface PassengerQuest {
+  id: string;
+  originStationId: string;
+  destStationId: string;
+  passengers: number;
+  rewardXp: number;
+  modeHint?: TransitMode;
+  boarded: boolean;
+}
 
 export type LngLat = [number, number];
 

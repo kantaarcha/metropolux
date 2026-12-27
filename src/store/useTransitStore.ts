@@ -11,9 +11,11 @@ import {
   type LngLat,
   type MapStyle,
   type MapTheme,
+  type PassengerQuest,
   type PlatformDirection,
   type RouteSegment,
   type Station,
+  type StationSignPattern,
   type StationTransferLink,
   type ToolMode,
   type TrackGrade,
@@ -126,6 +128,11 @@ interface TransitState {
   fontFamilyTh: AppFontFamily;
   fontFamilyEn: AppFontFamily;
   fontFamilyMeta: AppFontFamily;
+  stationSignPattern: StationSignPattern;
+  simDate: string;
+  activeQuest: PassengerQuest | null;
+  questXp: number;
+  questCompletedCount: number;
   appearancePreset: AppearancePresetId;
   customPrimaryColor: string;
   customAccentColor: string;
@@ -161,6 +168,11 @@ interface TransitState {
     en?: AppFontFamily;
     meta?: AppFontFamily;
   }) => void;
+  setStationSignPattern: (pattern: StationSignPattern) => void;
+  setSimDate: (dateIso: string) => void;
+  setActiveQuest: (quest: PassengerQuest | null) => void;
+  markQuestBoarded: () => void;
+  completeActiveQuest: () => void;
   setAppearancePreset: (preset: AppearancePresetId) => void;
   setCustomColors: (primary: string, accent: string) => void;
   addCustomSystem: (mode: TransitMode, name: string) => void;
@@ -723,6 +735,14 @@ export const useTransitStore = create<TransitState>()(
       fontFamilyTh: 'google-sans',
       fontFamilyEn: 'google-sans',
       fontFamilyMeta: 'google-sans',
+      stationSignPattern: 'clean',
+      simDate: (() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      })(),
+      activeQuest: null,
+      questXp: 0,
+      questCompletedCount: 0,
       appearancePreset: 'ocean',
       customPrimaryColor: '#eef5ff',
       customAccentColor: '#2563eb',
@@ -800,6 +820,38 @@ export const useTransitStore = create<TransitState>()(
             fontFamilyTh: roles.th ?? s.fontFamilyTh,
             fontFamilyEn: roles.en ?? s.fontFamilyEn,
             fontFamilyMeta: roles.meta ?? s.fontFamilyMeta,
+          };
+        }),
+      setStationSignPattern: (stationSignPattern) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return { stationSignPattern };
+        }),
+      setSimDate: (simDate) =>
+        set(() => {
+          const parsed = new Date(`${simDate}T12:00:00`);
+          const nextDow = Number.isNaN(parsed.getTime()) ? undefined : parsed.getDay();
+          return nextDow !== undefined ? { simDate, dayOfWeek: nextDow } : { simDate };
+        }),
+      setActiveQuest: (activeQuest) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return { activeQuest };
+        }),
+      markQuestBoarded: () =>
+        set((s) => {
+          if (!s.activeQuest || s.activeQuest.boarded) return s;
+          if (s.soundEnabled) sfx.trainArrive();
+          return { activeQuest: { ...s.activeQuest, boarded: true } };
+        }),
+      completeActiveQuest: () =>
+        set((s) => {
+          if (!s.activeQuest) return s;
+          if (s.soundEnabled) sfx.interchange();
+          return {
+            questXp: s.questXp + s.activeQuest.rewardXp,
+            questCompletedCount: s.questCompletedCount + 1,
+            activeQuest: null,
           };
         }),
       setAppearancePreset: (appearancePreset) =>
@@ -2585,6 +2637,11 @@ export const useTransitStore = create<TransitState>()(
         fontFamilyTh: state.fontFamilyTh,
         fontFamilyEn: state.fontFamilyEn,
         fontFamilyMeta: state.fontFamilyMeta,
+        stationSignPattern: state.stationSignPattern,
+        simDate: state.simDate,
+        activeQuest: state.activeQuest,
+        questXp: state.questXp,
+        questCompletedCount: state.questCompletedCount,
         appearancePreset: state.appearancePreset,
         customPrimaryColor: state.customPrimaryColor,
         customAccentColor: state.customAccentColor,

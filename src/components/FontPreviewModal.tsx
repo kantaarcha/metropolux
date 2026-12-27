@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { RotateCcw, Type, X } from 'lucide-react';
 import type { AppFontFamily } from '../types/transit';
+import { getSignPatternBackground } from '../constants/signPatterns';
 import { useTransitStore } from '../store/useTransitStore';
 
 export const APP_FONT_OPTIONS: Array<{
@@ -24,20 +25,10 @@ export const APP_FONT_OPTIONS: Array<{
     cssStack: "'Noto Sans Thai Looped', 'Google Sans', 'Noto Sans Thai', sans-serif",
   },
   {
-    id: 'browallia-new',
-    labelTh: 'Browallia New (Regular / Bold)',
-    labelEn: 'Browallia New (Regular / Bold)',
-    cssStack: "'Browallia New', 'BrowalliaUPC', 'Noto Sans Thai Looped', 'Google Sans', sans-serif",
-    noteTh: 'ใช้ฟอนต์ในเครื่องหากติดตั้งไว้',
-    noteEn: 'Uses local system font if installed',
-  },
-  {
-    id: 'graphik-th',
-    labelTh: 'Graphik TH (Regular / Bold)',
-    labelEn: 'Graphik TH (Regular / Bold)',
-    cssStack: "'Graphik TH', 'Graphik Thai', 'Noto Sans Thai', 'Google Sans', sans-serif",
-    noteTh: 'ใช้ฟอนต์ในเครื่องหากติดตั้งไว้',
-    noteEn: 'Uses local system font if installed',
+    id: 'sarabun',
+    labelTh: 'Sarabun (Regular / Bold)',
+    labelEn: 'Sarabun (Regular / Bold)',
+    cssStack: "'Sarabun', 'Noto Sans Thai', 'Google Sans', sans-serif",
   },
   {
     id: 'saochingcha',
@@ -48,26 +39,12 @@ export const APP_FONT_OPTIONS: Array<{
     noteEn: 'Uses local system font if installed',
   },
   {
-    id: 'fc-sound',
-    labelTh: 'FC Sound (Regular / Bold)',
-    labelEn: 'FC Sound (Regular / Bold)',
-    cssStack: "'FC Sound', 'FC Sound Regular', 'Noto Sans Thai', 'Google Sans', sans-serif",
-    noteTh: 'ใช้ฟอนต์ในเครื่องหากติดตั้งไว้',
-    noteEn: 'Uses local system font if installed',
-  },
-  {
     id: 'cm-prasanmit',
     labelTh: 'CMPrasanmit (ขยายอัตโนมัติ)',
     labelEn: 'CMPrasanmit (Auto-scaled)',
     cssStack: "'CMPrasanmit Scaled', 'CMPrasanmit', 'CM Prasanmit', 'Noto Sans Thai', 'Google Sans', sans-serif",
     noteTh: 'ขยายสัดส่วน 128% อัตโนมัติเพื่อให้ขนาดอ่านสบายขึ้น',
     noteEn: 'Auto-scaled to 128% for better readability',
-  },
-  {
-    id: 'sarabun',
-    labelTh: 'Sarabun (Regular / Bold)',
-    labelEn: 'Sarabun (Regular / Bold)',
-    cssStack: "'Sarabun', 'Noto Sans Thai', 'Google Sans', sans-serif",
   },
 ];
 
@@ -86,6 +63,7 @@ export function FontPreviewModal({ open, onClose }: FontPreviewModalProps) {
   const fontFamilyTh = useTransitStore((s) => s.fontFamilyTh);
   const fontFamilyEn = useTransitStore((s) => s.fontFamilyEn);
   const fontFamilyMeta = useTransitStore((s) => s.fontFamilyMeta);
+  const stationSignPattern = useTransitStore((s) => s.stationSignPattern);
   const setFontFamily = useTransitStore((s) => s.setFontFamily);
   const setFontFamilyRoles = useTransitStore((s) => s.setFontFamilyRoles);
 
@@ -98,6 +76,7 @@ export function FontPreviewModal({ open, onClose }: FontPreviewModalProps) {
   const thStack = getFontCssStack(fontFamilyTh || fontFamily);
   const enStack = getFontCssStack(fontFamilyEn || fontFamily);
   const metaStack = getFontCssStack(fontFamilyMeta || fontFamily);
+  const patternBg = getSignPatternBackground(stationSignPattern);
 
   const applyAll = (f: AppFontFamily) => {
     setFontFamily(f);
@@ -140,7 +119,8 @@ export function FontPreviewModal({ open, onClose }: FontPreviewModalProps) {
               borderRadius: 14,
               overflow: 'hidden',
               border: '1px solid rgba(148,163,184,0.28)',
-              background: '#0f172a',
+              backgroundColor: '#0f172a',
+              backgroundImage: patternBg,
               color: '#f8fafc',
               boxShadow: '0 12px 28px rgba(15,23,42,0.28)',
             }}

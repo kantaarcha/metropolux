@@ -22,7 +22,8 @@ import {
 } from '../store/useTransitStore';
 import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
-import type { AppFontFamily } from '../types/transit';
+import type { AppFontFamily, StationSignPattern } from '../types/transit';
+import { STATION_SIGN_PATTERNS } from '../constants/signPatterns';
 import { APP_FONT_OPTIONS, FontPreviewModal } from './FontPreviewModal';
 import { TRANSLATIONS } from '../i18n/translations';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
@@ -51,6 +52,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
   const speedUnit = useTransitStore((s) => s.speedUnit);
   const uiScale = useTransitStore((s) => s.uiScale);
   const fontFamily = useTransitStore((s) => s.fontFamily);
+  const stationSignPattern = useTransitStore((s) => s.stationSignPattern);
   const appearancePreset = useTransitStore((s) => s.appearancePreset);
   const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
   const customAccentColor = useTransitStore((s) => s.customAccentColor);
@@ -63,6 +65,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
   const setSpeedUnit = useTransitStore((s) => s.setSpeedUnit);
   const setUiScale = useTransitStore((s) => s.setUiScale);
   const setFontFamily = useTransitStore((s) => s.setFontFamily);
+  const setStationSignPattern = useTransitStore((s) => s.setStationSignPattern);
   const setLanguage = useTransitStore((s) => s.setLanguage);
   const setMapStyle = useTransitStore((s) => s.setMapStyle);
   const setAppearancePreset = useTransitStore((s) => s.setAppearancePreset);
@@ -322,6 +325,21 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
                   </button>
                 </div>
               </div>
+              <div className="mp-setting-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <span>{language === 'th' ? 'ลายป้ายสถานี' : 'Station Sign Pattern'}</span>
+                <select
+                  className="mp-select-input mp-appearance-select"
+                  value={stationSignPattern}
+                  onChange={(e) => setStationSignPattern(e.target.value as StationSignPattern)}
+                  aria-label={language === 'th' ? 'เลือกลายป้ายสถานี' : 'Select station sign pattern'}
+                >
+                  {STATION_SIGN_PATTERNS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {language === 'th' ? p.labelTh : p.labelEn}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="mp-setting-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   <Palette size={13} />
@@ -531,7 +549,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
                   }}
                 >
                   <Home size={14} />
-                  <span>{language === 'th' ? 'กลับไปหน้าแรก (Metroprologue)' : 'Return to Landing Screen'}</span>
+                  <span>{language === 'th' ? 'กลับไปหน้าแรก (Metropolux)' : 'Return to Landing Screen'}</span>
                 </button>
               )}
 

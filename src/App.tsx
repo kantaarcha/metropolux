@@ -310,7 +310,7 @@ export function App() {
           </div>
           <h2>กรุณาหมุนหน้าจอเป็นแนวตั้ง</h2>
           <p>
-            Metroprologue บนโทรศัพท์มือถือออกแบบสำหรับการใช้งานในแนวตั้งเท่านั้น
+            Metropolux บนโทรศัพท์มือถือออกแบบสำหรับการใช้งานในแนวตั้งเท่านั้น
             เพื่อให้ปุ่มและแผนที่แสดงผลได้ครบถ้วนโดยไม่ซ้อนทับ
           </p>
           <span className="mp-rotate-en">Please rotate your device to portrait mode</span>

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.49.4';
-export const CURRENT_PATCH = 'PATCH 49E';
+export const APP_VERSION = 'v0.50.0';
+export const CURRENT_PATCH = 'PATCH 50A';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,30 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50A',
+    version: 'v0.50.0',
+    titleTh: 'รีแบรนด์เป็น Metropolux + โลโก้ใหม่, หน้าปัดนาฬิกาหมุน + ปฏิทิน, ลายป้ายสถานีไทย/สากล, เสียงเข้า–ออกสถานี และระบบเควสประชาชน',
+    titleEn: 'Rebrand to Metropolux, rotary clock dial & calendar, Thai/Intl sign patterns, train chimes, passenger quests & station-only grades',
+    notesTh: [
+      'รีแบรนด์เว็บไซต์เป็น Metropolux พร้อมโลโก้ใหม่แบบโปร่งใสไม่มีพื้นหลัง (MetropoluxLogo) ที่ปรับสีล้อตามธีมอัตโนมัติ',
+      'เปลี่ยนการปรับเวลาเป็นหน้าปัดนาฬิกาหมุนได้ (ClockDialPicker) พร้อมปฏิทินบันทึก วัน/เดือน/ปี (simDate) ซิงค์กับวันในสัปดาห์ทั้งบนคอมและมือถือ',
+      'เพิ่มลายป้ายสถานีให้เลือกได้ทั้งลายสากล (Grid / Diagonal Stripes / Chevron) และลายไทย (กนก / ประจำยาม / ข้าวหลามตัด / ลายคลื่นน้ำ) ในหน้าตั้งค่า และพรีวิวในหน้าลองปรับฟอนต์',
+      'เพิ่มเสียงสังเคราะห์ Web Audio ตอนรถไฟ/รถไฟฟ้าเข้าสถานีและออกสถานี (เคารพปุ่มเปิด/ปิดเสียง)',
+      'เพิ่มระบบภารกิจรับ–ส่งประชาชน (QuestPanel) สุ่มเควสจากสถานีจริงในโครงข่าย พร้อม XP/Level และตรวจจับอัตโนมัติเมื่อขบวนที่ติดตามจอดรับ–ส่ง',
+      'ปรับส่วนระดับทางในแท็บขวา (RouteInspector) ให้ปรับระดับได้จากรายสถานีโดยตรง ไม่มีกล่องแก้ไขช่วงแล้ว',
+      'นำฟอนต์ที่เข้าถึงไม่ได้ในเบราว์เซอร์ทั่วไปออก (Graphik TH, Browallia New, FC Sound)',
+    ],
+    notesEn: [
+      'Rebranded to Metropolux with a new transparent theme-adaptive geometric SVG logo (MetropoluxLogo)',
+      'Replaced the time range slider with an interactive rotary analog ClockDialPicker and persisted calendar date (simDate) synced to day of week',
+      'Added international (Grid, Stripes, Chevron) and Thai (Kranok, Prajamjam, Diamond, Wave) station signboard background patterns',
+      'Added synthesized Web Audio train arrival and departure chimes triggered when the followed vehicle enters/leaves a station',
+      'Added the Passenger Quest system (QuestPanel) generating origin-to-destination trips across user stations with XP/levels and auto-tracking via VehicleFollowCard',
+      'Simplified the right-panel grade editor to adjust station grades directly (removed range-based editor)',
+      'Removed inaccessible local-only fonts (Graphik TH, Browallia New, FC Sound)',
+    ],
+  },
   {
     patch: 'PATCH 49E',
     version: 'v0.49.4',

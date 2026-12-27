@@ -101,4 +101,17 @@ export const sfx = {
     playTone(360, 0.08, 'sine', 0.06, 0);
     playTone(520, 0.1, 'sine', 0.065, 0.05);
   },
+  trainArrive() {
+    // Classic warm descending station arrival chime (G5 -> E5 -> C5)
+    playTone(783.99, 0.28, 'sine', 0.075, 0);
+    playTone(659.25, 0.28, 'sine', 0.07, 0.16);
+    playTone(523.25, 0.42, 'sine', 0.08, 0.32);
+  },
+  trainDepart() {
+    // Classic ascending departure / door-closing chime (C5 -> E5 -> G5 + alert ping)
+    playTone(523.25, 0.16, 'triangle', 0.07, 0);
+    playTone(659.25, 0.16, 'triangle', 0.07, 0.11);
+    playTone(783.99, 0.24, 'sine', 0.08, 0.22);
+    playTone(1046.5, 0.3, 'sine', 0.055, 0.34);
+  },
 };
