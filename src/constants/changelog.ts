@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.2';
-export const CURRENT_PATCH = 'PATCH 50C';
+export const APP_VERSION = 'v0.50.3';
+export const CURRENT_PATCH = 'PATCH 50D';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50D',
+    version: 'v0.50.3',
+    titleTh: 'นำลายป้ายสถานีออกเพื่อให้ป้ายดูสะอาดตาและลดตัวเลือกที่ไม่จำเป็น',
+    titleEn: 'Removed station sign patterns for a cleaner banner and simpler settings',
+    notesTh: [
+      'นำตัวเลือก "ลายป้ายสถานี" ออกจากหน้าตั้งค่า (SettingsModal)',
+      'ลบไฟล์ signPatterns.ts, type StationSignPattern และ state ที่เกี่ยวข้องออกจาก store รวมถึงพรีวิวฟอนต์และหัวการ์ดสถานี',
+    ],
+    notesEn: [
+      'Removed the Station Sign Pattern selector from SettingsModal',
+      'Deleted signPatterns.ts, StationSignPattern type, and related store state, FontPreviewModal overlay, and StationCard banner overlay',
+    ],
+  },
   {
     patch: 'PATCH 50C',
     version: 'v0.50.2',

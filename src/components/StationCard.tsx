@@ -42,7 +42,6 @@ import {
   isStationOpenAt,
 } from '../utils/clock';
 import { resolveTimetableProfile } from '../constants/timetables';
-import { getSignPatternBackground } from '../constants/signPatterns';
 import { getContrastTextColor, getLineBadgeStyle } from '../utils/color';
 import { TRANSLATIONS } from '../i18n/translations';
 
@@ -56,7 +55,6 @@ export function StationCard() {
   const transfers = useTransitStore((s) => s.transfers);
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const modeFilters = useTransitStore((s) => s.modeFilters);
-  const stationSignPattern = useTransitStore((s) => s.stationSignPattern);
 
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
@@ -331,15 +329,11 @@ export function StationCard() {
         <div
           className="mp-st-sign-banner"
           style={{
-            backgroundImage: (() => {
-              const base = isLargeTrainHub
-                ? 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)'
-                : hasDistinctHeroMulti
-                  ? multiColorBand
-                  : `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`;
-              const pat = getSignPatternBackground(stationSignPattern);
-              return pat ? `${pat}, ${base}` : base;
-            })(),
+            backgroundImage: isLargeTrainHub
+              ? 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)'
+              : hasDistinctHeroMulti
+                ? multiColorBand
+                : `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`,
             color: isLargeTrainHub ? '#f8fafc' : headerTextColor,
           }}
         >

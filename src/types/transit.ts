@@ -29,16 +29,6 @@ export type AppFontFamily =
   | 'sarabun'
   | 'saochingcha';
 
-export type StationSignPattern =
-  | 'clean'
-  | 'grid'
-  | 'stripes'
-  | 'chevron'
-  | 'thai-kranok'
-  | 'thai-prajamjam'
-  | 'thai-diamond'
-  | 'thai-wave';
-
 export interface PassengerQuest {
   id: string;
   originStationId: string;

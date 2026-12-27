@@ -15,7 +15,6 @@ import {
   type PlatformDirection,
   type RouteSegment,
   type Station,
-  type StationSignPattern,
   type StationTransferLink,
   type ToolMode,
   type TrackGrade,
@@ -128,7 +127,6 @@ interface TransitState {
   fontFamilyTh: AppFontFamily;
   fontFamilyEn: AppFontFamily;
   fontFamilyMeta: AppFontFamily;
-  stationSignPattern: StationSignPattern;
   simDate: string;
   activeQuest: PassengerQuest | null;
   questXp: number;
@@ -168,7 +166,6 @@ interface TransitState {
     en?: AppFontFamily;
     meta?: AppFontFamily;
   }) => void;
-  setStationSignPattern: (pattern: StationSignPattern) => void;
   setSimDate: (dateIso: string) => void;
   setActiveQuest: (quest: PassengerQuest | null) => void;
   markQuestBoarded: () => void;
@@ -735,7 +732,6 @@ export const useTransitStore = create<TransitState>()(
       fontFamilyTh: 'google-sans',
       fontFamilyEn: 'google-sans',
       fontFamilyMeta: 'google-sans',
-      stationSignPattern: 'clean',
       simDate: (() => {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -821,11 +817,6 @@ export const useTransitStore = create<TransitState>()(
             fontFamilyEn: roles.en ?? s.fontFamilyEn,
             fontFamilyMeta: roles.meta ?? s.fontFamilyMeta,
           };
-        }),
-      setStationSignPattern: (stationSignPattern) =>
-        set((s) => {
-          if (s.soundEnabled) sfx.click();
-          return { stationSignPattern };
         }),
       setSimDate: (simDate) =>
         set(() => {
@@ -2637,7 +2628,6 @@ export const useTransitStore = create<TransitState>()(
         fontFamilyTh: state.fontFamilyTh,
         fontFamilyEn: state.fontFamilyEn,
         fontFamilyMeta: state.fontFamilyMeta,
-        stationSignPattern: state.stationSignPattern,
         simDate: state.simDate,
         activeQuest: state.activeQuest,
         questXp: state.questXp,

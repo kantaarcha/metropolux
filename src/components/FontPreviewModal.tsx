@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { RotateCcw, Type, X } from 'lucide-react';
 import type { AppFontFamily } from '../types/transit';
-import { getSignPatternBackground } from '../constants/signPatterns';
 import { useTransitStore } from '../store/useTransitStore';
 
 export const APP_FONT_OPTIONS: Array<{
@@ -63,7 +62,6 @@ export function FontPreviewModal({ open, onClose }: FontPreviewModalProps) {
   const fontFamilyTh = useTransitStore((s) => s.fontFamilyTh);
   const fontFamilyEn = useTransitStore((s) => s.fontFamilyEn);
   const fontFamilyMeta = useTransitStore((s) => s.fontFamilyMeta);
-  const stationSignPattern = useTransitStore((s) => s.stationSignPattern);
   const setFontFamily = useTransitStore((s) => s.setFontFamily);
   const setFontFamilyRoles = useTransitStore((s) => s.setFontFamilyRoles);
 
@@ -76,7 +74,6 @@ export function FontPreviewModal({ open, onClose }: FontPreviewModalProps) {
   const thStack = getFontCssStack(fontFamilyTh || fontFamily);
   const enStack = getFontCssStack(fontFamilyEn || fontFamily);
   const metaStack = getFontCssStack(fontFamilyMeta || fontFamily);
-  const patternBg = getSignPatternBackground(stationSignPattern);
 
   const applyAll = (f: AppFontFamily) => {
     setFontFamily(f);
@@ -120,7 +117,6 @@ export function FontPreviewModal({ open, onClose }: FontPreviewModalProps) {
               overflow: 'hidden',
               border: '1px solid rgba(148,163,184,0.28)',
               backgroundColor: '#0f172a',
-              backgroundImage: patternBg,
               color: '#f8fafc',
               boxShadow: '0 12px 28px rgba(15,23,42,0.28)',
             }}
