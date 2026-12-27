@@ -51,6 +51,7 @@ import { getLineBadgeStyle } from '../utils/color';
 import { AnimatedNumber } from './AnimatedNumber';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
+import { MarqueeText } from './MarqueeText';
 import { SystemPicker } from './SystemPicker';
 
 const GRADES: TrackGrade[] = ['elevated', 'at-grade', 'underground'];
@@ -1067,7 +1068,9 @@ export function RouteInspector() {
                           <span className="mp-sp-node-col">
                             <span className="mp-sp-dot is-terminus" />
                           </span>
-                          <span className="mp-sp-name">{formatAnchor(originId)}</span>
+                          <span className="mp-sp-name">
+                            <MarqueeText text={formatAnchor(originId)} />
+                          </span>
                           <input
                             type="text"
                             style={inlineInputStyle}
@@ -1111,7 +1114,9 @@ export function RouteInspector() {
                                 {stCode && stCode !== name && (
                                   <span className="mp-sp-code">{stCode}</span>
                                 )}
-                                <span className="mp-sp-name">{name}</span>
+                                <span className="mp-sp-name">
+                                  <MarqueeText text={name} />
+                                </span>
                               </span>
                               <input
                                 type="text"
@@ -1141,7 +1146,9 @@ export function RouteInspector() {
                           <span className="mp-sp-node-col">
                             <span className="mp-sp-dot is-terminus" />
                           </span>
-                          <span className="mp-sp-name">{formatAnchor(destId)}</span>
+                          <span className="mp-sp-name">
+                            <MarqueeText text={formatAnchor(destId)} />
+                          </span>
                           <input
                             type="text"
                             style={inlineInputStyle}

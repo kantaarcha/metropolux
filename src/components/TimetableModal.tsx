@@ -68,6 +68,7 @@ export function TimetableModal() {
   const [tripDays, setTripDays] = useState<number[]>(ALL_DAYS);
   const [showCustomForOther, setShowCustomForOther] = useState(false);
   const [ttsTrip, setTtsTrip] = useState<ScheduledTrip | null>(null);
+  const [confirmDeleteTripId, setConfirmDeleteTripId] = useState<string | null>(null);
 
   useEffect(() => {
     if (timetableOpen) setSelectedDay(storeDayOfWeek);
@@ -87,6 +88,7 @@ export function TimetableModal() {
     setTripDays(ALL_DAYS);
     setReverseDir(false);
     setTtsTrip(null);
+    setConfirmDeleteTripId(null);
   }, [activeLine?.id]);
 
   const customTrips = useMemo(() => {
@@ -565,6 +567,8 @@ export function TimetableModal() {
                   </span>
                 </div>
 
+                {!(activeLine.mode === 'train' && customTrips.length >= 1) && (
+                  <>
                 <form className="mp-tt-custom-form" onSubmit={handleAddTrip}>
                   <input
                     type="text"
@@ -574,15 +578,17 @@ export function TimetableModal() {
                     onChange={(e) => setTripLabel(e.target.value)}
                     maxLength={32}
                   />
-                  <select
-                    className="mp-select-input"
-                    value={tripDir}
-                    onChange={(e) => setTripDir(e.target.value as 'outbound' | 'return')}
-                    style={{ height: 34, fontSize: 12 }}
-                  >
-                    <option value="outbound">{language === 'th' ? 'ขาไป' : 'Outbound'}</option>
-                    <option value="return">{language === 'th' ? 'ขากลับ' : 'Return'}</option>
-                  </select>
+                  {activeLine.mode !== 'train' && (
+                    <select
+                      className="mp-select-input"
+                      value={tripDir}
+                      onChange={(e) => setTripDir(e.target.value as 'outbound' | 'return')}
+                      style={{ height: 34, fontSize: 12 }}
+                    >
+                      <option value="outbound">{language === 'th' ? 'ขาไป' : 'Outbound'}</option>
+                      <option value="return">{language === 'th' ? 'ขากลับ' : 'Return'}</option>
+                    </select>
+                  )}
                   <label className="mp-tt-time-field">
                     <span>{language === 'th' ? 'ออกต้นทาง' : 'Depart'}</span>
                     <input
@@ -689,6 +695,8 @@ export function TimetableModal() {
                     {language === 'th' ? 'ทุกวัน' : 'Daily'}
                   </button>
                 </div>
+                  </>
+                )}
 
                 {customTrips.length === 0 ? (
                   <div className="mp-tt-custom-empty">
@@ -776,26 +784,52 @@ export function TimetableModal() {
                             >
                               TTS
                             </button>
-                            <button
-                              type="button"
-                              className="mp-mini-btn"
-                              onClick={() => handleDuplicateTrip(tr)}
-                              title={
-                                language === 'th'
-                                  ? 'คัดลอกเที่ยวนี้ (+1 ชม.)'
-                                  : 'Duplicate trip (+1 hr)'
-                              }
-                            >
-                              <Copy size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              className="mp-mini-btn mp-danger-btn"
-                              onClick={() => handleRemoveTrip(tr.id)}
-                              title={language === 'th' ? 'ลบเที่ยวนี้' : 'Delete trip'}
-                            >
-                              <Trash2 size={12} />
-                            </button>
+                            {activeLine.mode !== 'train' && (
+                              <button
+                                type="button"
+                                className="mp-mini-btn"
+                                onClick={() => handleDuplicateTrip(tr)}
+                                title={
+                                  language === 'th'
+                                    ? 'คัดลอกเที่ยวนี้ (+1 ชม.)'
+                                    : 'Duplicate trip (+1 hr)'
+                                }
+                              >
+                                <Copy size={12} />
+                              </button>
+                            )}
+                            {confirmDeleteTripId === tr.id ? (
+                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                <button
+                                  type="button"
+                                  className="mp-mini-btn mp-danger-btn"
+                                  style={{ width: 'auto', padding: '0 7px', fontSize: 10.5, fontWeight: 700 }}
+                                  onClick={() => {
+                                    handleRemoveTrip(tr.id);
+                                    setConfirmDeleteTripId(null);
+                                  }}
+                                >
+                                  {language === 'th' ? 'ยืนยันลบ' : 'Delete'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mp-mini-btn"
+                                  style={{ width: 'auto', padding: '0 7px', fontSize: 10.5 }}
+                                  onClick={() => setConfirmDeleteTripId(null)}
+                                >
+                                  {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="mp-mini-btn mp-danger-btn"
+                                onClick={() => setConfirmDeleteTripId(tr.id)}
+                                title={language === 'th' ? 'ลบเที่ยวนี้' : 'Delete trip'}
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            )}
                           </div>
                         </div>
                         <div

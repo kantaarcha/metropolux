@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import {
   MAX_TOTAL_VEHICLES,
   MAX_VEHICLES_PER_LINE,
+  type AppFontFamily,
   type DoorSide,
   type Language,
   type LineStyle,
@@ -121,6 +122,7 @@ interface TransitState {
   distanceUnit: 'km' | 'mi';
   speedUnit: 'kmh' | 'mph';
   uiScale: number;
+  fontFamily: AppFontFamily;
   appearancePreset: AppearancePresetId;
   customPrimaryColor: string;
   customAccentColor: string;
@@ -150,6 +152,7 @@ interface TransitState {
   setDistanceUnit: (unit: 'km' | 'mi') => void;
   setSpeedUnit: (unit: 'kmh' | 'mph') => void;
   setUiScale: (scale: number) => void;
+  setFontFamily: (font: AppFontFamily) => void;
   setAppearancePreset: (preset: AppearancePresetId) => void;
   setCustomColors: (primary: string, accent: string) => void;
   addCustomSystem: (mode: TransitMode, name: string) => void;
@@ -708,6 +711,7 @@ export const useTransitStore = create<TransitState>()(
       distanceUnit: 'km',
       speedUnit: 'kmh',
       uiScale: 100,
+      fontFamily: 'google-sans',
       appearancePreset: 'ocean',
       customPrimaryColor: '#eef5ff',
       customAccentColor: '#2563eb',
@@ -772,6 +776,11 @@ export const useTransitStore = create<TransitState>()(
           const clamped = Math.max(85, Math.min(115, Math.round(scale)));
           if (s.soundEnabled) sfx.click();
           return { uiScale: clamped };
+        }),
+      setFontFamily: (fontFamily) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          return { fontFamily };
         }),
       setAppearancePreset: (appearancePreset) =>
         set((s) => {
@@ -2552,6 +2561,7 @@ export const useTransitStore = create<TransitState>()(
         distanceUnit: state.distanceUnit,
         speedUnit: state.speedUnit,
         uiScale: state.uiScale,
+        fontFamily: state.fontFamily,
         appearancePreset: state.appearancePreset,
         customPrimaryColor: state.customPrimaryColor,
         customAccentColor: state.customAccentColor,

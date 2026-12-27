@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.49.1';
-export const CURRENT_PATCH = 'PATCH 49B';
+export const APP_VERSION = 'v0.49.2';
+export const CURRENT_PATCH = 'PATCH 49C';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,26 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 49C',
+    version: 'v0.49.2',
+    titleTh: 'ล็อครถไฟ 1 เที่ยวไม่มีขาไป/ขากลับ, ยืนยันก่อนลบเที่ยว, ข้อความเลื่อนแท็บขวา และตัวเลือกฟอนต์ในตั้งค่า',
+    titleEn: 'Single-trip lock without direction selector for trains, delete confirmation, marquee station names & font selector',
+    notesTh: [
+      'ซ่อนตัวเลือก ขาไป / ขากลับ ในฟอร์มตารางการเดินรถสำหรับสายรถไฟ',
+      'ล็อคสายรถไฟให้มีได้ 1 ขบวน / 1 เที่ยว (ซ่อนฟอร์มเพิ่มและปุ่มคัดลอกเมื่อมี 1 เที่ยวแล้ว)',
+      'เพิ่มขั้นตอนยืนยันก่อนลบเที่ยวรถในตารางการเดินรถ (ยืนยันลบ / ยกเลิก)',
+      'เปลี่ยนชื่อสถานียาวในแท็บขวา (Stop Pattern) จาก ... เป็นข้อความเลื่อนซ้ายขวา (MarqueeText)',
+      'เพิ่มตัวเลือกฟอนต์ในตั้งค่า: Google Sans (ค่าเริ่มต้น), Noto Sans Thai Looped (Regular / Bold) และ Browallia New (Regular / Bold)',
+    ],
+    notesEn: [
+      'Hidden the outbound / return direction selector in TimetableModal for train lines',
+      'Locked train lines to 1 trip by hiding the add-trip form and duplicate button once 1 trip exists',
+      'Added inline confirmation (Confirm delete / Cancel) before removing any trip in TimetableModal',
+      'Replaced ellipsis truncation on long station names in RouteInspector Stop Pattern with MarqueeText scrolling',
+      'Added font selector in SettingsModal: Google Sans (default), Noto Sans Thai Looped (Regular / Bold), and Browallia New (Regular / Bold)',
+    ],
+  },
   {
     patch: 'PATCH 49B',
     version: 'v0.49.1',

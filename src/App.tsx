@@ -24,6 +24,7 @@ import { saveAutoBackup } from './utils/backup';
 export function App() {
   const theme = useTransitStore((s) => s.theme);
   const uiScale = useTransitStore((s) => s.uiScale);
+  const fontFamily = useTransitStore((s) => s.fontFamily);
   const appearancePreset = useTransitStore((s) => s.appearancePreset);
   const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
   const customAccentColor = useTransitStore((s) => s.customAccentColor);
@@ -102,6 +103,10 @@ export function App() {
     document.documentElement.style.setProperty('--mp-ui-scale', String(uiScale / 100));
     triggerMapResize();
   }, [uiScale, triggerMapResize]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-font', fontFamily || 'google-sans');
+  }, [fontFamily]);
 
   useEffect(() => {
     const root = document.documentElement;

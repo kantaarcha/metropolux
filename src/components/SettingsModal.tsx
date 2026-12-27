@@ -22,6 +22,7 @@ import {
 } from '../store/useTransitStore';
 import { lineDistanceKm } from '../utils/geometry';
 import { formatDistanceValue, getDistanceUnitLabel } from '../utils/units';
+import type { AppFontFamily } from '../types/transit';
 import { TRANSLATIONS } from '../i18n/translations';
 import { APP_VERSION, CURRENT_PATCH } from '../constants/changelog';
 import { CITY_PRESETS } from '../constants/places';
@@ -48,6 +49,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
   const distanceUnit = useTransitStore((s) => s.distanceUnit);
   const speedUnit = useTransitStore((s) => s.speedUnit);
   const uiScale = useTransitStore((s) => s.uiScale);
+  const fontFamily = useTransitStore((s) => s.fontFamily);
   const appearancePreset = useTransitStore((s) => s.appearancePreset);
   const customPrimaryColor = useTransitStore((s) => s.customPrimaryColor);
   const customAccentColor = useTransitStore((s) => s.customAccentColor);
@@ -59,6 +61,7 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
   const setDistanceUnit = useTransitStore((s) => s.setDistanceUnit);
   const setSpeedUnit = useTransitStore((s) => s.setSpeedUnit);
   const setUiScale = useTransitStore((s) => s.setUiScale);
+  const setFontFamily = useTransitStore((s) => s.setFontFamily);
   const setLanguage = useTransitStore((s) => s.setLanguage);
   const setMapStyle = useTransitStore((s) => s.setMapStyle);
   const setAppearancePreset = useTransitStore((s) => s.setAppearancePreset);
@@ -290,6 +293,25 @@ export function SettingsModal({ onOpenCloudSync, onOpenLanding }: SettingsModalP
                     </button>
                   ))}
                 </div>
+              </div>
+              <div className="mp-setting-row">
+                <span>{language === 'th' ? 'ฟอนต์แสดงผล' : 'Font Family'}</span>
+                <select
+                  className="mp-select-input mp-appearance-select"
+                  value={fontFamily}
+                  onChange={(e) => setFontFamily(e.target.value as AppFontFamily)}
+                  aria-label={language === 'th' ? 'เลือกฟอนต์' : 'Select font family'}
+                >
+                  <option value="google-sans">
+                    {language === 'th' ? 'Google Sans (ค่าเริ่มต้น)' : 'Google Sans (Default)'}
+                  </option>
+                  <option value="noto-sans-thai-looped">
+                    Noto Sans Thai Looped (Regular / Bold)
+                  </option>
+                  <option value="browallia-new">
+                    Browallia New (Regular / Bold)
+                  </option>
+                </select>
               </div>
               <div className="mp-setting-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
