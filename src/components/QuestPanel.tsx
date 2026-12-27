@@ -30,22 +30,22 @@ const DIFFICULTY_META: Record<
   easy: {
     labelTh: 'ง่าย',
     labelEn: 'Easy',
-    descTh: 'สายเดียวกัน ระยะใกล้ (1–3 สถานี)',
-    descEn: 'Same line, short trip (1–3 stops)',
+    descTh: 'สายเดียวกัน ระยะปานกลาง (3–6 สถานี)',
+    descEn: 'Same line, moderate trip (3–6 stops)',
     color: '#16a34a',
   },
   medium: {
     labelTh: 'กลาง',
     labelEn: 'Medium',
-    descTh: 'ระยะกลาง หรือข้ามสายได้ (ปนประเภท)',
-    descEn: 'Mid-distance or cross-line (mixed modes)',
+    descTh: 'ระยะไกล (6–12 สถานี) หรือข้ามสายปนประเภท',
+    descEn: 'Long trip (6–12 stops) or cross-line mixed modes',
     color: '#d97706',
   },
   hard: {
     labelTh: 'ยาก',
     labelEn: 'Hard',
-    descTh: 'ระยะไกล / ข้ามสายปนรถไฟ–รถไฟฟ้า',
-    descEn: 'Long cross-network (mixed train/metro)',
+    descTh: 'ระยะไกลมาก (10+ สถานี) / ข้ามสายปนรถไฟ–รถไฟฟ้า',
+    descEn: 'Very long (10+ stops) / cross-network train & metro',
     color: '#dc2626',
   },
 };
@@ -85,14 +85,21 @@ export function QuestPanel({
   const handleGenerateQuest = () => {
     if (activeStations.length < 2) return;
 
+    const getStoppingIds = (ln: (typeof lineList)[number]) => {
+      const sk = new Set(ln.skippedStationIds ?? []);
+      const ids = getLineStationIds(ln);
+      const stopping = ids.filter((id) => !sk.has(id));
+      return stopping.length >= 2 ? stopping : ids;
+    };
+
     const pickSameLine = (minHops: number, maxHops: number) => {
-      const candidates = lineList.filter((l) => getLineStationIds(l).length - 1 >= minHops);
+      const candidates = lineList.filter((l) => getStoppingIds(l).length - 1 >= minHops);
       const ln =
         candidates.length > 0
           ? candidates[Math.floor(Math.random() * candidates.length)]
           : lineList[Math.floor(Math.random() * lineList.length)];
       if (!ln) return null;
-      const ids = getLineStationIds(ln);
+      const ids = getStoppingIds(ln);
       const maxStart = ids.length - 1;
       const pairs: Array<[string, string, number]> = [];
       for (let i = 0; i <= maxStart; i++) {
@@ -128,8 +135,8 @@ export function QuestPanel({
         otherLines.length > 0
           ? otherLines[Math.floor(Math.random() * otherLines.length)]
           : a;
-      const aIds = getLineStationIds(a);
-      const bIds = getLineStationIds(b);
+      const aIds = getStoppingIds(a);
+      const bIds = getStoppingIds(b);
       const origin = aIds[Math.floor(Math.random() * aIds.length)];
       const destCandidates = bIds.filter((id) => id !== origin);
       if (destCandidates.length === 0) return null;
@@ -137,7 +144,7 @@ export function QuestPanel({
       return {
         origin,
         dest,
-        hops: 5,
+        hops: 6,
         modeHint: a.mode === b.mode ? a.mode : undefined,
         mixedModes: a.mode !== b.mode,
       };
@@ -155,13 +162,13 @@ export function QuestPanel({
 
     if (lineList.length > 0) {
       if (difficulty === 'easy') {
-        chosen = pickSameLine(1, 3);
+        chosen = pickSameLine(3, 6);
       } else if (difficulty === 'medium') {
-        const tryCross = lineList.length >= 2 && Math.random() < 0.45;
-        chosen = tryCross ? pickCrossNetwork(false) : pickSameLine(4, 8);
+        const tryCross = lineList.length >= 2 && Math.random() < 0.6;
+        chosen = tryCross ? pickCrossNetwork(false) : pickSameLine(6, 12);
       } else {
-        const tryCross = lineList.length >= 2 && Math.random() < 0.7;
-        chosen = tryCross ? pickCrossNetwork(true) : pickSameLine(6, 99);
+        const tryCross = lineList.length >= 2 && Math.random() < 0.85;
+        chosen = tryCross ? pickCrossNetwork(true) : pickSameLine(10, 99);
       }
     }
 
@@ -179,10 +186,10 @@ export function QuestPanel({
 
     const passengers =
       difficulty === 'easy'
-        ? randInt(25, 140)
+        ? randInt(80, 250)
         : difficulty === 'medium'
-          ? randInt(150, 750)
-          : randInt(800, 2600);
+          ? randInt(300, 1200)
+          : randInt(1200, 4500);
 
     setActiveQuest({
       id: `q_${Date.now()}`,

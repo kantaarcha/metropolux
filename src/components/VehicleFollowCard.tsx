@@ -50,22 +50,27 @@ export function VehicleFollowCard() {
           : [...rF].reverse().map((f) => 1 - f)
         : oIds.map((_, i) => i / Math.max(1, sCount - 1));
     const sk = new Set(ln.skippedStationIds ?? []);
-    const atI = dF.findIndex((f) => Math.abs(dU - f) <= 0.012);
+    const atI = dF.findIndex((f) => Math.abs(dU - f) <= 0.018);
     const curId = atI >= 0 && !sk.has(oIds[atI]) ? oIds[atI] : null;
+
+    // Quest auto-detection runs whenever the followed vehicle is at a stopping station
+    // (including when switching follow onto a vehicle already stopped at the station).
+    if (curId !== null) {
+      const st = useTransitStore.getState();
+      const q = st.activeQuest;
+      if (q) {
+        if (!q.boarded && q.originStationId === curId) {
+          st.markQuestBoarded();
+        } else if (q.boarded && q.destStationId === curId) {
+          st.completeActiveQuest();
+        }
+      }
+    }
 
     const prev = prevStoppedRef.current;
     if (prev.vehicleKey === snapshot.key) {
       if (prev.stationId === null && curId !== null) {
         if (soundEnabled) sfx.trainArrive();
-        const st = useTransitStore.getState();
-        const q = st.activeQuest;
-        if (q) {
-          if (!q.boarded && q.originStationId === curId) {
-            st.markQuestBoarded();
-          } else if (q.boarded && q.destStationId === curId) {
-            st.completeActiveQuest();
-          }
-        }
       } else if (prev.stationId !== null && curId === null) {
         if (soundEnabled) sfx.trainDepart();
       }

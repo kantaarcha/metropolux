@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.5';
-export const CURRENT_PATCH = 'PATCH 50F';
+export const APP_VERSION = 'v0.50.6';
+export const CURRENT_PATCH = 'PATCH 50G';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50G',
+    version: 'v0.50.6',
+    titleTh: 'แก้ภารกิจส่งถึงปลายทางไม่ติ๊กถูก และปรับระดับ ง่าย/กลาง/ยาก ให้ท้าทายขึ้น',
+    titleEn: 'Fixed quest auto-completion detection & rebalanced Easy/Medium/Hard difficulties',
+    notesTh: [
+      'แก้บัคใน VehicleFollowCard ให้ตรวจจับการรับ–ส่งประชาชนทุกครั้งที่ขบวนรถจอดสถานีเป้าหมาย (รวมถึงกรณีเพิ่งกดติดตามรถที่จอดอยู่แล้ว) และขยายช่วงตรวจจับเป็น 0.018',
+      'คัดกรองสถานีที่วิ่งผ่านไม่จอด (skippedStationIds) ออกจากการสุ่มภารกิจ เพื่อไม่ให้ได้สถานีที่รถไม่จอด',
+      'ปรับความยากใหม่: ง่าย (3–6 สถานี, 80–250 คน), กลาง (6–12 สถานี หรือข้ามสาย 60%, 300–1,200 คน), ยาก (10+ สถานี หรือข้ามสายปนรถไฟ–รถไฟฟ้า 85%, 1,200–4,500 คน)',
+    ],
+    notesEn: [
+      'Decoupled quest auto-detection from the sound rising-edge guard in VehicleFollowCard and widened arrival tolerance to 0.018',
+      'Excluded skippedStationIds from quest generation so origin and destination are always actual stopping stations',
+      'Rebalanced difficulties: Easy (3–6 stops, 80–250 pax), Medium (6–12 stops or 60% cross-line, 300–1,200 pax), Hard (10+ stops or 85% mixed train/metro cross-network, 1,200–4,500 pax)',
+    ],
+  },
   {
     patch: 'PATCH 50F',
     version: 'v0.50.5',
