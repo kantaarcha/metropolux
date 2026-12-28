@@ -11,7 +11,6 @@ import {
   Layers,
   Maximize2,
   Navigation,
-  Trash2,
 } from 'lucide-react';
 import { LineStripModal } from './LineStripModal';
 import { exportSingleLineJson } from '../utils/backup';
@@ -72,7 +71,6 @@ export function RouteInspector() {
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
-  const removeLineSegment = useTransitStore((s) => s.removeLineSegment);
   const updateLine = useTransitStore((s) => s.updateLine);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
@@ -1471,63 +1469,6 @@ export function RouteInspector() {
                           </div>
                         );
                       })}
-                      {realSegs.length > 0 && (
-                        <div style={{ marginTop: 6, display: 'grid', gap: 4 }}>
-                          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                            {language === 'th'
-                              ? 'ลบช่วงเส้นทางรายช่วง:'
-                              : 'Delete individual segment:'}
-                          </span>
-                          {realSegs.map((seg) => {
-                            const fromSt = stations[seg.fromStationId];
-                            const toSt = stations[seg.toStationId];
-                            if (!fromSt || !toSt) return null;
-                            const segDist = formatDistanceValue(
-                              polylineDistanceKm([
-                                fromSt.coordinates,
-                                ...seg.waypoints,
-                                toSt.coordinates,
-                              ]),
-                              distanceUnit
-                            );
-                            return (
-                              <div key={seg.id} className="mp-segment-item" style={{ padding: '4px 8px' }}>
-                                <div className="mp-segment-route">
-                                  <span style={{ fontSize: 11.5 }}>
-                                    {fromSt.code || (language === 'th' ? fromSt.nameTh : fromSt.nameEn)} →{' '}
-                                    {toSt.code || (language === 'th' ? toSt.nameTh : toSt.nameEn)}
-                                  </span>
-                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                      {segDist.toFixed(2)} {distUnitLabel}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      className="mp-mini-btn is-danger"
-                                      title={language === 'th' ? 'ลบช่วงเส้นทางนี้' : 'Delete this segment'}
-                                      onClick={() => {
-                                        const fLabel = (language === 'th' ? fromSt.nameTh : fromSt.nameEn) || fromSt.code;
-                                        const tLabel = (language === 'th' ? toSt.nameTh : toSt.nameEn) || toSt.code;
-                                        if (
-                                          window.confirm(
-                                            language === 'th'
-                                              ? `ลบช่วงเส้นทาง "${fLabel}" → "${tLabel}" หรือไม่?`
-                                              : `Delete segment "${fLabel}" → "${tLabel}"?`
-                                          )
-                                        ) {
-                                          removeLineSegment(activeLine.id, seg.id);
-                                        }
-                                      }}
-                                    >
-                                      <Trash2 size={12} />
-                                    </button>
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
                     </div>
                 </div>
               );

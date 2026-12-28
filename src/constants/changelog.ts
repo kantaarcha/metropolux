@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.7';
-export const CURRENT_PATCH = 'PATCH 50H';
+export const APP_VERSION = 'v0.50.8';
+export const CURRENT_PATCH = 'PATCH 50I';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50I',
+    version: 'v0.50.8',
+    titleTh: 'นำส่วน "ลบช่วงเส้นทางรายช่วง" ออกจากแท็บรายละเอียดสาย (RouteInspector)',
+    titleEn: 'Removed the "Delete individual segment" list from RouteInspector',
+    notesTh: [
+      'นำบล็อก "ลบช่วงเส้นทางรายช่วง:" ออกจากหน้าตั้งค่าระดับสถานีใน RouteInspector เพื่อความเรียบร้อยและลดความซ้ำซ้อน',
+    ],
+    notesEn: [
+      'Removed the "Delete individual segment:" section from the station grade editor in RouteInspector for a cleaner UI',
+    ],
+  },
   {
     patch: 'PATCH 50H',
     version: 'v0.50.7',
