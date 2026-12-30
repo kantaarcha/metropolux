@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.16';
-export const CURRENT_PATCH = 'PATCH 50Q';
+export const APP_VERSION = 'v0.50.17';
+export const CURRENT_PATCH = 'PATCH 50R';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50R',
+    version: 'v0.50.17',
+    titleTh: 'เลิกตั้งชื่อ "สถานีชุมทางรถไฟ" อัตโนมัติ ให้ผู้ใช้กำหนดป้ายกำกับหัวการ์ดสถานีเองได้',
+    titleEn: 'Replaced automatic "Rail Hub" label with user-editable customBannerLabel on stations',
+    notesTh: [
+      'นำการตั้งชื่อ "สถานีชุมทางรถไฟ" / "Rail Hub" อัตโนมัติออก เมื่อมีขบวนรถไฟผ่านเกิน 6 ขบวนจะแสดงเป็น "สถานีรถไฟ" แทน',
+      'เพิ่มช่อง "ป้ายกำกับสถานี (ถ้ามี)" ในหน้ารายละเอียดสถานี (StationCard) ให้ผู้ใช้พิมพ์กำหนดเอง เช่น สถานีชุมทางรถไฟ, สถานีกลาง, ที่หยุดรถ เพื่อแสดงบนหัวการ์ด',
+    ],
+    notesEn: [
+      'Removed automatic "Rail Hub" / "สถานีชุมทางรถไฟ" labeling for stations with >6 trains, defaulting to neutral "Railway Station"',
+      'Added optional customBannerLabel input in StationCard details so users can write their own station tag/classification',
+    ],
+  },
   {
     patch: 'PATCH 50Q',
     version: 'v0.50.16',

@@ -96,6 +96,8 @@ export interface Station {
   dwellMinutesByLine?: Record<string, number>;
   /** Optional station elevation/grade — drives connecting segment rendering automatically */
   grade?: TrackGrade;
+  /** Optional user-defined banner label (e.g. สถานีชุมทางรถไฟ, สถานีกลาง, ที่หยุดรถ) */
+  customBannerLabel?: string;
   /** Optional line IDs hidden from this station's LED/TTS board (PATCH 42B) */
   boardHiddenLineIds?: string[];
 }

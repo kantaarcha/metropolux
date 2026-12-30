@@ -341,11 +341,13 @@ export function StationCard() {
             {hasDistinctHeroMulti ? (
               <span className="mp-st-banner-frosted">
                 <span className="mp-st-sign-banner-label">
-                  {isLargeTrainHub
-                    ? language === 'th'
-                      ? 'สถานีชุมทางรถไฟ'
-                      : 'Rail Hub'
-                    : distinctLabels.join(' · ')}
+                  {station.customBannerLabel?.trim()
+                    ? station.customBannerLabel.trim()
+                    : isLargeTrainHub
+                      ? language === 'th'
+                        ? 'สถานีรถไฟ'
+                        : 'Railway Station'
+                      : distinctLabels.join(' · ')}
                 </span>
                 <span className="mp-st-sign-pill-light">
                   {isLargeTrainHub
@@ -1112,6 +1114,27 @@ export function StationCard() {
                 updateStation(station.id, { code: e.target.value.toUpperCase() })
               }
               maxLength={10}
+            />
+          </label>
+          <label className="mp-field">
+            <span>
+              {language === 'th' ? 'ป้ายกำกับสถานี (ถ้ามี)' : 'Station Banner Label (optional)'}
+            </span>
+            <input
+              type="text"
+              className="mp-input"
+              placeholder={
+                language === 'th'
+                  ? 'เช่น สถานีชุมทางรถไฟ, สถานีกลาง, ที่หยุดรถ'
+                  : 'e.g. Rail Junction, Central Station'
+              }
+              value={station.customBannerLabel ?? ''}
+              onChange={(e) =>
+                updateStation(station.id, {
+                  customBannerLabel: e.target.value || undefined,
+                })
+              }
+              maxLength={40}
             />
           </label>
           <label className="mp-field">
