@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Copy,
   Eye,
   EyeOff,
   Flag,
@@ -42,6 +43,7 @@ export function LineSidebar() {
   const createLine = useTransitStore((s) => s.createLine);
   const updateLine = useTransitStore((s) => s.updateLine);
   const deleteLine = useTransitStore((s) => s.deleteLine);
+  const duplicateLine = useTransitStore((s) => s.duplicateLine);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setToolMode = useTransitStore((s) => s.setToolMode);
   const toggleLineVisibility = useTransitStore((s) => s.toggleLineVisibility);
@@ -709,6 +711,18 @@ export function LineSidebar() {
                                   ) : (
                                     <EyeOff size={14} />
                                   )}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mp-mini-btn"
+                                  onClick={() => duplicateLine(line.id)}
+                                  title={
+                                    language === 'th'
+                                      ? 'ทำสำเนาสายนี้ (ใช้เส้นทางเดียวกัน เปลี่ยนเลขสาย/จุดจอดได้)'
+                                      : 'Duplicate line (same path, edit route number & stops)'
+                                  }
+                                >
+                                  <Copy size={13} />
                                 </button>
                                 <button
                                   type="button"

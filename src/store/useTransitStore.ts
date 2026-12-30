@@ -227,6 +227,7 @@ interface TransitState {
     >
   ) => void;
   deleteLine: (lineId: string) => void;
+  duplicateLine: (lineId: string) => string | null;
   toggleLineVisibility: (lineId: string) => void;
   updateLineColor: (lineId: string, color: string) => void;
   updateLineFlagColor: (lineId: string, flagColor: string) => void;
@@ -1136,6 +1137,51 @@ export const useTransitStore = create<TransitState>()(
             },
           };
         });
+      },
+
+      duplicateLine: (lineId) => {
+        const current = get();
+        const src = current.lines[lineId];
+        if (!src) return null;
+        if (current.soundEnabled) sfx.click();
+        const suffix = current.language === 'th' ? ' (สำเนา)' : ' (Copy)';
+        const newId = `line_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const now = Date.now();
+        const clonedSegments: RouteSegment[] = src.segments.map((seg, idx) => ({
+          ...seg,
+          id: `seg_${now}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          waypoints: seg.waypoints.map((wp) => [wp[0], wp[1]] as LngLat),
+        }));
+        const clonedTrips = src.customTrips?.map((tr, idx) => ({
+          ...tr,
+          id: `trip_${now}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          daysOfWeek: tr.daysOfWeek ? [...tr.daysOfWeek] : undefined,
+          stationTimes: tr.stationTimes
+            ? Object.fromEntries(
+                Object.entries(tr.stationTimes).map(([sid, v]) => [sid, { ...v }])
+              )
+            : undefined,
+        }));
+        const duplicated: TransitLine = {
+          ...src,
+          id: newId,
+          nameTh: src.nameTh ? `${src.nameTh}${suffix}` : src.nameTh,
+          nameEn: src.nameEn ? `${src.nameEn}${suffix}` : src.nameEn,
+          segments: clonedSegments,
+          skippedStationIds: src.skippedStationIds ? [...src.skippedStationIds] : undefined,
+          customTrips: clonedTrips,
+          visible: true,
+        };
+        set((s) => ({
+          past: pushPast(s.past, s.stations, s.lines),
+          future: [],
+          lines: {
+            ...s.lines,
+            [newId]: duplicated,
+          },
+          activeLineId: newId,
+        }));
+        return newId;
       },
 
       deleteLine: (lineId) => {

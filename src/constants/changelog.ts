@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.13';
-export const CURRENT_PATCH = 'PATCH 50N';
+export const APP_VERSION = 'v0.50.14';
+export const CURRENT_PATCH = 'PATCH 50O';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50O',
+    version: 'v0.50.14',
+    titleTh: 'เพิ่มปุ่มทำสำเนาสาย (Duplicate Line) เพื่อสร้างสายที่วิ่งทางเดียวกันแต่คนละเลขสายได้ทันที',
+    titleEn: 'Added Duplicate Line action to clone routes, waypoints, stops & timetables with one click',
+    notesTh: [
+      'เพิ่ม action duplicateLine ใน useTransitStore โดยคัดลอกเส้นทาง จุดหักโค้ง สถานีที่วิ่งผ่านไม่จอด และตารางเวลา (customTrips / stationTimes / daysOfWeek) พร้อมสร้าง ID ใหม่ทั้งหมดและรองรับ Undo',
+      'เพิ่มปุ่มทำสำเนา (Duplicate) ทั้งในแถบรายการสายด้านซ้าย (LineSidebar) และในหน้ารายละเอียดสาย (RouteInspector) ข้างปุ่มส่งออก JSON',
+    ],
+    notesEn: [
+      'Added duplicateLine store action that deep-clones segments, waypoints, skipped stations, and customTrips with fresh IDs and full Undo support',
+      'Added Duplicate buttons on every line item in LineSidebar and next to Export JSON in RouteInspector',
+    ],
+  },
   {
     patch: 'PATCH 50N',
     version: 'v0.50.13',

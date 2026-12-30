@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronDown,
   ChevronUp,
+  Copy,
   Download,
   Flag,
   GitBranch,
@@ -71,6 +72,7 @@ export function RouteInspector() {
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
+  const duplicateLine = useTransitStore((s) => s.duplicateLine);
   const updateLine = useTransitStore((s) => s.updateLine);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
@@ -807,7 +809,21 @@ export function RouteInspector() {
               );
             })()}
 
-            <div className="mp-line-action-pair">
+            <div className="mp-line-action-pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              <button
+                type="button"
+                className="mp-btn-ghost"
+                style={{ width: '100%' }}
+                title={
+                  language === 'th'
+                    ? 'ทำสำเนาสายนี้เพื่อใช้เส้นทางเดียวกันและเปลี่ยนเลขสาย/จุดจอด'
+                    : 'Duplicate this line to reuse its path with a different number/stops'
+                }
+                onClick={() => duplicateLine(activeLine.id)}
+              >
+                <Copy size={14} />
+                <span>{language === 'th' ? 'ทำสำเนาสายนี้' : 'Duplicate'}</span>
+              </button>
               <button
                 type="button"
                 className="mp-btn-ghost"
@@ -820,7 +836,7 @@ export function RouteInspector() {
                 onClick={() => exportSingleLineJson(activeLine, stations, transfers)}
               >
                 <Download size={14} />
-                <span>{language === 'th' ? 'ส่งออกสายนี้ (JSON)' : 'Export Line (JSON)'}</span>
+                <span>{language === 'th' ? 'ส่งออก JSON' : 'Export JSON'}</span>
               </button>
             </div>
 
