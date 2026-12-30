@@ -855,18 +855,68 @@ export function StationCard() {
                 <span className="mp-st-kpi-label">
                   {language === 'th' ? 'ระดับทาง' : 'Grade'}
                 </span>
-                <strong className="mp-st-kpi-value mp-st-grade-val">
-                  {singleInfo?.trackGradeLabel ? (
-                    <>
-                      <i
-                        className="mp-st-grade-dot"
-                        style={{ backgroundColor: singleInfo.trackGradeColor }}
-                      />
-                      {singleInfo.trackGradeLabel}
-                    </>
-                  ) : (
-                    '—'
-                  )}
+                <strong
+                  className="mp-st-kpi-value mp-st-grade-val"
+                  style={{ flexWrap: 'wrap', gap: 4, lineHeight: 1.25 }}
+                >
+                  {(() => {
+                    const activeGrades =
+                      station.grades && station.grades.length > 0
+                        ? station.grades
+                        : station.grade
+                          ? [station.grade]
+                          : [];
+                    if (activeGrades.length === 0) {
+                      return singleInfo?.trackGradeLabel ? (
+                        <>
+                          <i
+                            className="mp-st-grade-dot"
+                            style={{ backgroundColor: singleInfo.trackGradeColor }}
+                          />
+                          {singleInfo.trackGradeLabel}
+                        </>
+                      ) : (
+                        '—'
+                      );
+                    }
+                    const order: Array<'underground' | 'at-grade' | 'elevated'> = [
+                      'underground',
+                      'at-grade',
+                      'elevated',
+                    ];
+                    const sorted = order.filter((g) => activeGrades.includes(g));
+                    const meta = {
+                      underground: {
+                        label: language === 'th' ? 'ใต้ดิน' : 'UG',
+                        color: '#64748b',
+                      },
+                      'at-grade': {
+                        label: language === 'th' ? 'พื้นดิน' : 'AG',
+                        color: '#16a34a',
+                      },
+                      elevated: {
+                        label: language === 'th' ? 'ยกระดับ' : 'EL',
+                        color: '#2563eb',
+                      },
+                    };
+                    return sorted.map((g) => (
+                      <span
+                        key={g}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 3,
+                          fontSize: sorted.length >= 2 ? 11 : undefined,
+                        }}
+                      >
+                        <i
+                          className="mp-st-grade-dot"
+                          style={{ backgroundColor: meta[g].color }}
+                        />
+                        {meta[g].label}
+                      </span>
+                    ));
+                  })()}
                 </strong>
               </div>
               <div className="mp-st-kpi-tile">
@@ -1204,31 +1254,99 @@ export function StationCard() {
               {language === 'th' ? 'ปิดให้บริการชั่วคราว' : 'Temporarily closed'}
             </option>
           </select>
-          <label className="mp-field" style={{ marginTop: 6 }}>
+          <div className="mp-field" style={{ marginTop: 6 }}>
             <span>
-              {language === 'th' ? 'ระดับสถานี (กำหนดสี/ชั้นทางอัตโนมัติ)' : 'Station level'}
+              {language === 'th'
+                ? 'ระดับชานชาลา (เลือกได้หลายระดับ)'
+                : 'Platform levels (multi-select)'}
             </span>
-            <select
-              className="mp-select-input"
-              value={station.grade ?? 'at-grade'}
-              onChange={(e) => {
-                sfx.toggle();
-                updateStation(station.id, {
-                  grade: e.target.value as 'elevated' | 'at-grade' | 'underground',
-                });
-              }}
-            >
-              <option value="underground">
-                {language === 'th' ? 'ใต้ดิน (Underground)' : 'Underground'}
-              </option>
-              <option value="at-grade">
-                {language === 'th' ? 'พื้นดิน (At-grade)' : 'At-grade'}
-              </option>
-              <option value="elevated">
-                {language === 'th' ? 'ยกระดับ (Elevated)' : 'Elevated'}
-              </option>
-            </select>
-          </label>
+            {(() => {
+              const currentGrades: Array<'underground' | 'at-grade' | 'elevated'> =
+                station.grades && station.grades.length > 0
+                  ? station.grades
+                  : [station.grade ?? 'at-grade'];
+              const options: Array<{
+                id: 'underground' | 'at-grade' | 'elevated';
+                label: string;
+                color: string;
+              }> = [
+                {
+                  id: 'underground',
+                  label: language === 'th' ? 'ใต้ดิน' : 'Underground',
+                  color: '#64748b',
+                },
+                {
+                  id: 'at-grade',
+                  label: language === 'th' ? 'พื้นดิน' : 'At-grade',
+                  color: '#16a34a',
+                },
+                {
+                  id: 'elevated',
+                  label: language === 'th' ? 'ยกระดับ' : 'Elevated',
+                  color: '#2563eb',
+                },
+              ];
+              return (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: 6,
+                    marginTop: 2,
+                  }}
+                >
+                  {options.map((opt) => {
+                    const active = currentGrades.includes(opt.id);
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          sfx.toggle();
+                          let next: Array<'underground' | 'at-grade' | 'elevated'>;
+                          if (active) {
+                            if (currentGrades.length <= 1) return;
+                            next = currentGrades.filter((g) => g !== opt.id);
+                          } else {
+                            next = [...currentGrades, opt.id];
+                          }
+                          updateStation(station.id, {
+                            grades: next,
+                            grade: next[0],
+                          });
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 5,
+                          height: 32,
+                          borderRadius: 8,
+                          border: `1px solid ${active ? opt.color : 'var(--border)'}`,
+                          background: active
+                            ? `color-mix(in srgb, ${opt.color} 16%, transparent)`
+                            : 'var(--bg-subtle)',
+                          color: active ? opt.color : 'var(--text-secondary)',
+                          fontSize: 12,
+                          fontWeight: active ? 700 : 500,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <i
+                          className="mp-st-grade-dot"
+                          style={{
+                            backgroundColor: opt.color,
+                            opacity: active ? 1 : 0.4,
+                          }}
+                        />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
           <label className="mp-field" style={{ marginTop: 6 }}>
             <span>
               {language === 'th' ? 'ขนาดหมุดบนแผนที่' : 'Marker size on map'}

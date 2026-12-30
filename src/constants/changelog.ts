@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.17';
-export const CURRENT_PATCH = 'PATCH 50R';
+export const APP_VERSION = 'v0.50.18';
+export const CURRENT_PATCH = 'PATCH 50S';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50S',
+    version: 'v0.50.18',
+    titleTh: 'รองรับสถานีที่มีชานชาลาหลายระดับพร้อมกัน (ใต้ดิน / พื้นดิน / ยกระดับ)',
+    titleEn: 'Support multi-grade platforms (Underground / At-grade / Elevated) on the same station',
+    notesTh: [
+      'เพิ่ม field grades?: TrackGrade[] บน Station และเปลี่ยนตัวเลือกระดับสถานีใน StationCard เป็นปุ่มเลือกได้หลายระดับพร้อมกัน (ใต้ดิน, พื้นดิน, ยกระดับ)',
+      'ยังคง sync ค่า station.grade เป็นระดับแรกที่เลือกเพื่อให้การวาดเส้นทางบนแผนที่ทำงานร่วมกันได้อย่างราบรื่น',
+      'แสดงทุกระดับที่เลือกพร้อมจุดสีแยกชัดเจนในกรอบ KPI "ระดับทาง" บนการ์ดสถานี',
+    ],
+    notesEn: [
+      'Added grades?: TrackGrade[] on Station and replaced the single-select dropdown in StationCard with multi-select pills (Underground, At-grade, Elevated)',
+      'Kept station.grade synced to the primary selected level for full backwards compatibility with map rendering',
+      'Displayed all active platform levels with color-coded dots inside the StationCard Grade KPI tile',
+    ],
+  },
   {
     patch: 'PATCH 50R',
     version: 'v0.50.17',
