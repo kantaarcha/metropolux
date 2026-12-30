@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.22';
-export const CURRENT_PATCH = 'PATCH 50W';
+export const APP_VERSION = 'v0.50.23';
+export const CURRENT_PATCH = 'PATCH 50X';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50X',
+    version: 'v0.50.23',
+    titleTh: 'ซ่อนวงกลมสีและแถบรหัสบนป้ายชื่อสถานีรถไฟในแผนที่ เหลือเฉพาะชื่อไทย–อังกฤษ',
+    titleEn: 'Hide colored line dots and code row on train-only station labels on the map',
+    notesTh: [
+      'กรองสายรถไฟ (mode === "train") ออกจากการแสดงวงกลมสี (mp-hub-dot) บนป้ายสถานีในแผนที่',
+      'สำหรับสถานีที่มีเฉพาะรถไฟ เมื่อแสดงชื่อเต็มจะแสดงแค่ชื่อไทย–อังกฤษสะอาดตา ไม่มีวงกลมสีและแถบรหัส (ยกเว้นป้าย "ปิด" หากสถานีปิดให้บริการ)',
+    ],
+    notesEn: [
+      'Excluded train lines from colored hub dots (mp-hub-dot) on map station labels',
+      'For train-only stations, bilingual map labels now show only the Thai and English station names cleanly',
+    ],
+  },
   {
     patch: 'PATCH 50W',
     version: 'v0.50.22',

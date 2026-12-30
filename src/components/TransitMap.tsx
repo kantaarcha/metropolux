@@ -1207,12 +1207,15 @@ export function TransitMap() {
         return;
       }
 
+      const isTrainOnlyStation =
+        passingLines.length > 0 && passingLines.every((l) => l.mode === 'train');
+      const dotLines = passingLines.filter((l) => l.mode !== 'train');
       const distinctColors = new Set(
-        passingLines.map((l) => l.color.trim().toLowerCase())
+        dotLines.map((l) => l.color.trim().toLowerCase())
       );
-      const showHubDots = passingLines.length >= 2 && distinctColors.size >= 2;
+      const showHubDots = !isTrainOnlyStation && dotLines.length >= 2 && distinctColors.size >= 2;
       const dotsHtml = showHubDots
-        ? passingLines
+        ? dotLines
             .slice(0, 4)
             .map((l) => `<span class="mp-hub-dot" style="background:${l.color}"></span>`)
             .join('')
@@ -1223,9 +1226,15 @@ export function TransitMap() {
         Boolean(station.nameEn.trim()) &&
         station.nameEn.trim().toLowerCase() !== station.nameTh.trim().toLowerCase();
 
+      const codeRowHtml = isTrainOnlyStation
+        ? closedPill
+          ? `<span class="mp-station-code-row">${closedPill}</span>`
+          : ''
+        : `<span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(displayCodes)}</span>${closedPill}</span>`;
+
       const nextHtml =
         showFullNames && (hasTh || showEn)
-          ? `<span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}"><span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(displayCodes)}</span>${closedPill}</span>${hasTh ? `<span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>` : ''}${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}</span>`
+          ? `<span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}">${codeRowHtml}${hasTh ? `<span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>` : ''}${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}</span>`
           : `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(displayCodes)}</span>${closedPill}</span>`;
 
       if (elCached.__mpHtml !== nextHtml) {
