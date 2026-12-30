@@ -1216,9 +1216,12 @@ export function TransitMap() {
       const showHubDots = !isTrainOnlyStation && dotLines.length >= 2 && distinctColors.size >= 2;
       const dotsHtml = showHubDots
         ? dotLines
-            .slice(0, 4)
+            .slice(0, 3)
             .map((l) => `<span class="mp-hub-dot" style="background:${l.color}"></span>`)
-            .join('')
+            .join('') +
+          (dotLines.length > 3
+            ? `<span style="font-size:9px;font-weight:800;opacity:0.85;margin-left:1px">+${dotLines.length - 3}</span>`
+            : '')
         : '';
 
       const hasTh = Boolean(station.nameTh.trim());

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.23';
-export const CURRENT_PATCH = 'PATCH 50X';
+export const APP_VERSION = 'v0.50.24';
+export const CURRENT_PATCH = 'PATCH 50Y';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50Y',
+    version: 'v0.50.24',
+    titleTh: 'จำกัดไอคอนเชื่อมสถานีไม่เกิน 3 สายพร้อมป้าย +เลข และรวบการ์ดสถานีเมื่อมีเกิน 3 สาย',
+    titleEn: 'Cap interchange badges at 3 with +N overflow pill and collapse StationCard strips to 3 with dropdown',
+    notesTh: [
+      'ในหัวการ์ดสถานี (StationCard) และจุดสีบนป้ายชื่อสถานีในแผนที่ (TransitMap) แสดงสูงสุด 3 สาย และสายที่เหลือจะยุบเป็น +N เพื่อไม่ให้รก',
+      'เมื่อสถานีมีสาย/ขบวนผ่านเกิน 3 สาย จะรวบรายการแสดงเริ่มต้นเหลือ 3 แถว และใช้ dropdown เลือกดูสาย/ขบวนเฉพาะเจาะจงได้ทันที (แสดงเวลาออก–ถึงของรถไฟใน dropdown ด้วย)',
+    ],
+    notesEn: [
+      'Capped visible line circles in StationCard hero and hub dots on TransitMap labels at 3, displaying +N for additional lines',
+      'Collapsed StationCard line strips to 3 rows initially with the line/train selector dropdown (including train times) above when more than 3 lines serve the station',
+    ],
+  },
   {
     patch: 'PATCH 50X',
     version: 'v0.50.23',

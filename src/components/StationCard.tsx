@@ -412,7 +412,7 @@ export function StationCard() {
             <div className="mp-st-hero-circles-row">
               {(showAllLinesExpanded && !isLargeTrainHub
                 ? uniqueHeroLines
-                : uniqueHeroLines.slice(0, 6)
+                : uniqueHeroLines.slice(0, 3)
               ).map((line) => (
                 <button
                   key={line.id}
@@ -425,7 +425,7 @@ export function StationCard() {
                   {line.routeNumber || line.code || '•'}
                 </button>
               ))}
-              {uniqueHeroLines.length > 6 && (
+              {uniqueHeroLines.length > 3 && (
                 <button
                   type="button"
                   className="mp-st-hero-more-pill"
@@ -444,7 +444,7 @@ export function StationCard() {
                     ? language === 'th'
                       ? 'ย่อ'
                       : 'Less'
-                    : `+${uniqueHeroLines.length - 6}`}
+                    : `+${uniqueHeroLines.length - 3}`}
                 </button>
               )}
             </div>
@@ -571,7 +571,7 @@ export function StationCard() {
                 return hay.includes(q);
               })
             : baseVisibleInfos;
-          const MAX_COLLAPSED = 6;
+          const MAX_COLLAPSED = 3;
           const shouldCap = !showAllLinesExpanded && !q && lineFilterId === 'all' && filteredInfos.length > MAX_COLLAPSED;
           const visibleInfos = shouldCap ? filteredInfos.slice(0, MAX_COLLAPSED) : filteredInfos;
 
@@ -608,15 +608,20 @@ export function StationCard() {
                     >
                       <option value="all">
                         {language === 'th'
-                          ? `ทุกสาย (${uniqueFilterLines.length})`
+                          ? `เลือกสาย / ขบวนทั้งหมด (${uniqueFilterLines.length})`
                           : `All lines (${uniqueFilterLines.length})`}
                       </option>
-                      {uniqueFilterLines.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {l.routeNumber || l.code ? `${l.routeNumber || l.code} · ` : ''}
-                          {(language === 'th' ? l.nameTh : l.nameEn) || l.code}
-                        </option>
-                      ))}
+                      {uniqueFilterLines.map((l) => {
+                        const tr0 = l.mode === 'train' ? l.customTrips?.[0] : undefined;
+                        const timeTag = tr0 ? ` · ${tr0.departTime}–${tr0.arriveTime}` : '';
+                        return (
+                          <option key={l.id} value={l.id}>
+                            {l.routeNumber || l.code ? `${l.routeNumber || l.code} · ` : ''}
+                            {(language === 'th' ? l.nameTh : l.nameEn) || l.code}
+                            {timeTag}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                   {isLargeTrainHub && (
