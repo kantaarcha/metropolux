@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.15';
-export const CURRENT_PATCH = 'PATCH 50P';
+export const APP_VERSION = 'v0.50.16';
+export const CURRENT_PATCH = 'PATCH 50Q';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50Q',
+    version: 'v0.50.16',
+    titleTh: 'ซ่อนฝั่งประตูเปิดและลูกศร ↔ ของรถไฟ พร้อมแสดงเลขขบวน/เวลาออก–ถึงเพื่อแยกสายซ้ำ',
+    titleEn: 'Hide door-side & bidirectional arrow for trains; show train number/times to distinguish duplicates',
+    notesTh: [
+      'ในหน้ารายละเอียดสถานี (StationCard) สำหรับรถไฟจะเหลือเฉพาะช่องชานชาลา ไม่มีตัวเลือกฝั่งประตูเปิด (ซ้าย/ขวา/ทั้งสองฝั่ง)',
+      'ลบลูกศร ↔ ข้างรหัสรถไฟในรายละเอียดสถานี และแทนด้วยเลขขบวน (#) กับเวลาออก–ถึงจริงตามตาราง TTS',
+      'ในแถบรายการสายด้านซ้าย (LineSidebar) แสดงเวลาออก–ถึงสำหรับรถไฟเพื่อให้แยกขบวนที่ชื่อและรหัสซ้ำกันได้ง่าย',
+    ],
+    notesEn: [
+      'Removed the door-side selector for train lines in StationCard so only the platform input is shown',
+      'Replaced the ↔ arrow beside train code badges with the train number and TTS-synced departure–arrival time',
+      'Displayed departure–arrival times on train items in LineSidebar to tell duplicated names/codes apart easily',
+    ],
+  },
   {
     patch: 'PATCH 50P',
     version: 'v0.50.15',

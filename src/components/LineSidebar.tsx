@@ -669,6 +669,25 @@ export function LineSidebar() {
                                   <span>
                                     {stCount} {t.sidebar.stationsCount}
                                   </span>
+                                  {line.mode === 'train' && (() => {
+                                    const tr0 = line.customTrips?.[0];
+                                    if (!tr0) return null;
+                                    const lIds = getLineStationIds(line);
+                                    const isRet = (tr0.direction ?? 'outbound') === 'return';
+                                    const oId = isRet ? lIds[lIds.length - 1] : lIds[0];
+                                    const dId = isRet ? lIds[0] : lIds[lIds.length - 1];
+                                    const dep =
+                                      (oId && (tr0.stationTimes?.[oId]?.dep || tr0.stationTimes?.[oId]?.arr)) ||
+                                      tr0.departTime;
+                                    const arr =
+                                      (dId && (tr0.stationTimes?.[dId]?.arr || tr0.stationTimes?.[dId]?.dep)) ||
+                                      tr0.arriveTime;
+                                    return (
+                                      <span style={{ fontVariantNumeric: 'tabular-nums', opacity: 0.9 }}>
+                                        · {dep}–{arr}
+                                      </span>
+                                    );
+                                  })()}
                                   {(() => {
                                     if (stCount < 2) return null;
                                     const span = getActiveLineSpan(line, stations, clockMinutes);

@@ -1525,10 +1525,33 @@ export function StationCard() {
                             {deckLabel}
                           </span>
                         )}
-                        {originSt && destSt && (
-                          <span className="mp-pf-terminus">
-                            {originSt.code} ↔ {destSt.code}
-                          </span>
+                        {line.mode === 'train' ? (() => {
+                          const tr0 = line.customTrips?.[0];
+                          if (!tr0) return null;
+                          const oId = dirIds[0];
+                          const dId = dirIds[dirIds.length - 1];
+                          const dep =
+                            (oId && (tr0.stationTimes?.[oId]?.dep || tr0.stationTimes?.[oId]?.arr)) ||
+                            tr0.departTime;
+                          const arr =
+                            (dId && (tr0.stationTimes?.[dId]?.arr || tr0.stationTimes?.[dId]?.dep)) ||
+                            tr0.arriveTime;
+                          return (
+                            <span
+                              className="mp-pf-terminus"
+                              style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}
+                            >
+                              {line.routeNumber ? `#${line.routeNumber} · ` : ''}
+                              {dep}–{arr}
+                            </span>
+                          );
+                        })() : (
+                          originSt &&
+                          destSt && (
+                            <span className="mp-pf-terminus">
+                              {originSt.code} ↔ {destSt.code}
+                            </span>
+                          )
                         )}
                         {deckIdx === 0 && (
                           <input
@@ -1590,7 +1613,7 @@ export function StationCard() {
                                 }
                                 maxLength={10}
                               />
-                              {isRail && (
+                              {isRail && line.mode !== 'train' && (
                                 <select
                                   className="mp-select-input mp-door-select"
                                   value={outInfo.doorSide}
