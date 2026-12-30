@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.9';
-export const CURRENT_PATCH = 'PATCH 50J';
+export const APP_VERSION = 'v0.50.10';
+export const CURRENT_PATCH = 'PATCH 50K';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50K',
+    version: 'v0.50.10',
+    titleTh: 'ปรับดีไซน์ LED เต็มระบบให้เข้าชุดกับแสดงเวลา และยกระดับตัวเลือก TTS เป็นการ์ดชัดเจน',
+    titleEn: 'Unified Full System LED styling & upgraded TTS picker into a dedicated card modal',
+    notesTh: [
+      'แท็บ "เต็มระบบ" ใช้ชานชาลาสีเหลือง (mp-pid-plat) และเวลาสีเหลืองอำพัน (#fbbf24) เข้าชุดกับแท็บ "แสดงเวลา" พร้อมไฮไลต์ hover โทนเดียวกัน',
+      'คลิกแถวใดก็ได้ใน "เต็มระบบ" เพื่อติดตามขบวนรถจริงหรือขบวนที่ใกล้ที่สุดบนแผนที่ได้เหมือนแท็บ "แสดงเวลา"',
+      'เปลี่ยนปุ่ม TTS ในจอ LED จากกล่อง dropdown เล็ก ๆ เป็นการ์ด Modal เต็มรูปแบบ (แสดงชื่อสถานี ป้ายสีสาย ไอคอนโหมด และต้นทาง → ปลายทางชัดเจน)',
+    ],
+    notesEn: [
+      'Styled Full System LED platform badges and scheduled times in LED amber-yellow matching the Departures/Arrivals board',
+      'Made every Full System row clickable to follow the live or nearest vehicle on the map just like the Departures/Arrivals tab',
+      'Upgraded the LED TTS selector from a compact dropdown into a dedicated centered card modal showing origin → destination routes and line badges',
+    ],
+  },
   {
     patch: 'PATCH 50J',
     version: 'v0.50.9',
