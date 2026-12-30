@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.18';
-export const CURRENT_PATCH = 'PATCH 50S';
+export const APP_VERSION = 'v0.50.19';
+export const CURRENT_PATCH = 'PATCH 50T';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,18 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50T',
+    version: 'v0.50.19',
+    titleTh: 'นำลูกศร ↔ หน้าชื่อสถานีเชื่อมออกใน StationCard',
+    titleEn: 'Removed leading ↔ arrow before connected station names in StationCard',
+    notesTh: [
+      'ลบสัญลักษณ์ ↔ หน้าชื่อสถานีในรายการการเชื่อมสถานี (StationCard) ให้แสดงชื่อและรหัสสถานีอย่างสะอาดตา',
+    ],
+    notesEn: [
+      'Removed the leading ↔ arrow from transfer station names in StationCard details',
+    ],
+  },
   {
     patch: 'PATCH 50S',
     version: 'v0.50.18',

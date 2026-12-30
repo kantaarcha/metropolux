@@ -2011,7 +2011,8 @@ export function StationCard() {
                   <div key={tr.id} className="mp-transfer-item">
                     <div className="mp-transfer-info">
                       <span className="mp-transfer-name">
-                        ↔ {other.code} · {language === 'th' ? other.nameTh : other.nameEn}
+                        {other.code ? `${other.code} · ` : ''}
+                        {language === 'th' ? other.nameTh : other.nameEn}
                       </span>
                       <span className="mp-transfer-meta">
                         {typeTag} · {distM} {language === 'th' ? 'ม.' : 'm'} (~{walkMin}{' '}
