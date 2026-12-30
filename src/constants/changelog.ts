@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.8';
-export const CURRENT_PATCH = 'PATCH 50I';
+export const APP_VERSION = 'v0.50.9';
+export const CURRENT_PATCH = 'PATCH 50J';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50J',
+    version: 'v0.50.9',
+    titleTh: 'จอ LED แสดงเวลาและเต็มระบบ แสดงสถานะ "ต้นทาง" / "ปลายทาง" ที่สถานีแรกและสุดท้าย',
+    titleEn: 'LED & Full System boards now show "Origin" / "Terminus" status at the first and last stations',
+    notesTh: [
+      'ในแท็บ "แสดงเวลา" ของจอ LED เมื่อถึงเวลาหรือเลยเวลาออกที่สถานีแรกจะขึ้นสถานะ "ต้นทาง" และที่สถานีสุดท้ายจะขึ้น "ปลายทาง" แทน "ออกแล้ว / ถึงแล้ว"',
+      'ในแท็บ "เต็มระบบ" เมื่อเลยเวลาที่สถานีแรกหรือสุดท้ายจะขึ้นสถานะ "ต้นทาง" / "ปลายทาง" เช่นกัน (ส่วนสถานีระหว่างทางยังคงแสดง "ออกแล้ว / ถึงแล้ว" ตามเดิม)',
+    ],
+    notesEn: [
+      'In the LED Departures/Arrivals tab, origin stations show "ORIGIN" and terminus stations show "TERMINUS" instead of generic "DEPARTED / ARRIVED"',
+      'In the Full System tab, origin and terminus stations likewise display "Origin" / "Terminus" when past their scheduled time',
+    ],
+  },
   {
     patch: 'PATCH 50I',
     version: 'v0.50.8',

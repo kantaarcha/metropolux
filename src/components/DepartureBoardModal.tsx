@@ -382,14 +382,20 @@ export function DepartureBoardModal({
           let statusText = boardLang === 'th' ? 'ตรงเวลา' : 'ON TIME';
           if (diff < 0) {
             statusKind = 'departed';
-            statusText =
-              direction === 'departures'
-                ? boardLang === 'th'
-                  ? 'ออกแล้ว'
-                  : 'DEPARTED'
-                : boardLang === 'th'
-                  ? 'ถึงแล้ว'
-                  : 'ARRIVED';
+            if (isOriginHere) {
+              statusText = boardLang === 'th' ? 'ต้นทาง' : 'ORIGIN';
+            } else if (isTerminusHere) {
+              statusText = boardLang === 'th' ? 'ปลายทาง' : 'TERMINUS';
+            } else {
+              statusText =
+                direction === 'departures'
+                  ? boardLang === 'th'
+                    ? 'ออกแล้ว'
+                    : 'DEPARTED'
+                  : boardLang === 'th'
+                    ? 'ถึงแล้ว'
+                    : 'ARRIVED';
+            }
           } else if (delay > 0 && diff > 15) {
             statusKind = 'delayed';
             statusText =
@@ -765,14 +771,23 @@ export function DepartureBoardModal({
           const isLive = liveTripIds.has(tr.id);
           const trainLabel = tr.label || lineName;
 
+          const isOriginHere = dirStIdx === 0;
+          const isTerminusHere = dirStIdx === dirOrderedIds.length - 1;
+
           let statusText: string;
           let statusKind: TtsRow['statusKind'];
           if (isPassThrough) {
             statusText = boardLang === 'th' ? 'ผ่านไม่จอด' : 'PASS';
             statusKind = 'pass';
           } else if (diffFromNow < -1) {
-            statusText = boardLang === 'th' ? 'ออกแล้ว' : 'Departed';
             statusKind = 'departed';
+            if (isOriginHere) {
+              statusText = boardLang === 'th' ? 'ต้นทาง' : 'Origin';
+            } else if (isTerminusHere) {
+              statusText = boardLang === 'th' ? 'ปลายทาง' : 'Terminus';
+            } else {
+              statusText = boardLang === 'th' ? 'ออกแล้ว' : 'Departed';
+            }
           } else if (diffFromNow <= dwellMin && diffFromNow >= -1) {
             statusText =
               arrDelta < 0
@@ -800,8 +815,6 @@ export function DepartureBoardModal({
             statusKind = 'ontime';
           }
 
-          const isOriginHere = dirStIdx === 0;
-          const isTerminusHere = dirStIdx === dirOrderedIds.length - 1;
           const { originText, destText } = getOriginDest(dirKey);
           out.push({
             key: `tts_${line.id}_${tr.id}`,
