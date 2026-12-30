@@ -1723,6 +1723,89 @@ export function StationCard() {
                         )}
                       </div>
 
+                      {deckIdx === 0 && isRail && (() => {
+                        const lineGrade: 'underground' | 'at-grade' | 'elevated' =
+                          station.gradeByLine?.[line.id] ?? station.grade ?? 'at-grade';
+                        const opts: Array<{
+                          id: 'underground' | 'at-grade' | 'elevated';
+                          label: string;
+                          color: string;
+                        }> = [
+                          { id: 'underground', label: language === 'th' ? 'ใต้ดิน' : 'UG', color: '#64748b' },
+                          { id: 'at-grade', label: language === 'th' ? 'พื้นดิน' : 'AG', color: '#16a34a' },
+                          { id: 'elevated', label: language === 'th' ? 'ยกระดับ' : 'EL', color: '#2563eb' },
+                        ];
+                        return (
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 6,
+                              marginTop: 4,
+                              marginBottom: 4,
+                            }}
+                          >
+                            <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                              {language === 'th' ? 'ระดับรางสายนี้' : 'Line level'}
+                            </span>
+                            <div style={{ display: 'inline-flex', gap: 4 }}>
+                              {opts.map((opt) => {
+                                const active = lineGrade === opt.id;
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => {
+                                      sfx.toggle();
+                                      const nextByLine = {
+                                        ...(station.gradeByLine ?? {}),
+                                        [line.id]: opt.id,
+                                      };
+                                      const distinct = Array.from(
+                                        new Set(
+                                          allPassingLines.map(
+                                            (pl) => nextByLine[pl.id] ?? station.grade ?? 'at-grade'
+                                          )
+                                        )
+                                      );
+                                      updateStation(station.id, {
+                                        gradeByLine: nextByLine,
+                                        grades: distinct,
+                                      });
+                                    }}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 3,
+                                      padding: '2px 7px',
+                                      borderRadius: 6,
+                                      border: `1px solid ${active ? opt.color : 'var(--border)'}`,
+                                      background: active
+                                        ? `color-mix(in srgb, ${opt.color} 18%, transparent)`
+                                        : 'transparent',
+                                      color: active ? opt.color : 'var(--text-secondary)',
+                                      fontSize: 10.5,
+                                      fontWeight: active ? 700 : 500,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    <i
+                                      className="mp-st-grade-dot"
+                                      style={{
+                                        backgroundColor: opt.color,
+                                        opacity: active ? 1 : 0.4,
+                                      }}
+                                    />
+                                    <span>{opt.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
                       {!hasBoardingSlot ? (
                         <div className="mp-transfer-meta">{noPlatformLabel}</div>
                       ) : (

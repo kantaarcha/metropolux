@@ -259,6 +259,7 @@ interface TransitState {
         | 'dwellMinutesByLine'
         | 'grade'
         | 'grades'
+        | 'gradeByLine'
         | 'customBannerLabel'
         | 'customPlatforms'
         | 'boardHiddenLineIds'

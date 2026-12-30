@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.19';
-export const CURRENT_PATCH = 'PATCH 50T';
+export const APP_VERSION = 'v0.50.20';
+export const CURRENT_PATCH = 'PATCH 50U';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50U',
+    version: 'v0.50.20',
+    titleTh: 'แยกระดับรางรายสายบนแผนที่ (ใต้ดิน / พื้นดิน / ยกระดับ) ที่สถานีเดียวกันได้จริง',
+    titleEn: 'Per-line station grade rendering (gradeByLine) so lines at multi-level hubs draw independently on the map',
+    notesTh: [
+      'เพิ่ม gradeByLine?: Record<string, TrackGrade> บน Station และปรับ TransitMap ให้อ่านระดับรางตามสายแต่ละสายก่อน fallback ไป station.grade',
+      'เพิ่มปุ่ม "ระดับรางสายนี้" (ใต้ดิน / พื้นดิน / ยกระดับ) แยกตามแต่ละสายในการ์ดชานชาลา (StationCard) พร้อมอัปเดต grades รวมให้อัตโนมัติ',
+      'ปรับ RouteInspector ให้แก้ระดับสถานีเฉพาะสายที่เลือก (ไม่ทับระดับของสายอื่นที่ใช้สถานีเดียวกัน)',
+    ],
+    notesEn: [
+      'Added gradeByLine?: Record<string, TrackGrade> on Station and updated TransitMap to resolve each line segment grade independently',
+      'Added per-line Underground / At-grade / Elevated toggle pills inside StationCard platform cards (auto-syncs station.grades)',
+      'Updated RouteInspector station grade pills to update gradeByLine[activeLine.id] without overriding other lines at shared stations',
+    ],
+  },
   {
     patch: 'PATCH 50T',
     version: 'v0.50.19',

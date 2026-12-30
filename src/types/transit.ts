@@ -98,6 +98,8 @@ export interface Station {
   grade?: TrackGrade;
   /** Optional multiple platform levels when a station has underground/at-grade/elevated platforms together */
   grades?: TrackGrade[];
+  /** Optional per-line platform level override so each line renders at its true grade on the map */
+  gradeByLine?: Record<string, TrackGrade>;
   /** Optional user-defined banner label (e.g. สถานีชุมทางรถไฟ, สถานีกลาง, ที่หยุดรถ) */
   customBannerLabel?: string;
   /** Optional line IDs hidden from this station's LED/TTS board (PATCH 42B) */

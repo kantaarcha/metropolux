@@ -1463,7 +1463,8 @@ export function RouteInspector() {
                       {orderedIds.map((sid) => {
                         const st = stations[sid];
                         if (!st) return null;
-                        const curGrade: TrackGrade = st.grade ?? 'at-grade';
+                        const curGrade: TrackGrade =
+                          st.gradeByLine?.[activeLine.id] ?? st.grade ?? 'at-grade';
                         const label = formatStLabel(sid);
                         return (
                           <div key={sid} className="mp-segment-item">
@@ -1476,7 +1477,23 @@ export function RouteInspector() {
                                   key={g}
                                   type="button"
                                   className={`mp-grade-pill is-sm is-${g} ${curGrade === g ? 'is-active' : ''}`}
-                                  onClick={() => updateStation(sid, { grade: g })}
+                                  onClick={() => {
+                                    const nextByLine = {
+                                      ...(st.gradeByLine ?? {}),
+                                      [activeLine.id]: g,
+                                    };
+                                    const nextGrades = Array.from(
+                                      new Set([
+                                        ...(st.grades ?? (st.grade ? [st.grade] : [])),
+                                        g,
+                                      ])
+                                    );
+                                    updateStation(sid, {
+                                      gradeByLine: nextByLine,
+                                      grades: nextGrades,
+                                      grade: st.grade ?? g,
+                                    });
+                                  }}
                                 >
                                   {t.grades[g]}
                                 </button>

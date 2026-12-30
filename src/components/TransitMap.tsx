@@ -140,6 +140,7 @@ function buildLinesGeoJSON(
       openTime?: string;
       closeTime?: string;
       grade?: 'elevated' | 'at-grade' | 'underground';
+      gradeByLine?: Record<string, 'elevated' | 'at-grade' | 'underground'>;
     }
   >,
   modeFilters: Record<TransitMode, boolean>,
@@ -195,8 +196,10 @@ function buildLinesGeoJSON(
         !span.canOperate || realSegIdx < span.startIdx || realSegIdx >= span.endIdx;
       realSegIdx++;
 
-      const fromGrade = fromSt.grade ?? 'at-grade';
-      const toGrade = toSt.grade ?? 'at-grade';
+      const fromGrade =
+        fromSt.gradeByLine?.[line.id] ?? fromSt.grade ?? 'at-grade';
+      const toGrade =
+        toSt.gradeByLine?.[line.id] ?? toSt.grade ?? 'at-grade';
 
       const rawCoords: LngLat[] = [
         fromSt.coordinates,
