@@ -144,17 +144,24 @@ function buildLinesGeoJSON(
     }
   >,
   modeFilters: Record<TransitMode, boolean>,
-  clockMinutes: number
+  clockMinutes: number,
+  activeLineId?: string | null
 ): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
   const visibleLines = Object.values(lines).filter((l) => isLineShown(l, modeFilters));
 
-  // First pass: map canonical station pairs -> ordered line IDs sharing that physical segment
+  // PATCH 50W: Deduplicate overlapping train tracks by (station pair, system/category)
+  // so 10 trains on the same corridor render as 1 crisp clean line instead of thick overlapping lines.
+  const laneKeyForLine = (line: TransitLine) =>
+    line.mode === 'train' ? `train:${(line.system || '__default__').trim().toLowerCase()}` : `line:${line.id}`;
+
+  // First pass: map canonical station pairs -> ordered lane keys sharing that physical segment
   // and record the continuous travel direction of the FIRST (reference) line on each pair
   // so adjacent segments never flip 180° across the 45° diagonal (fixes Phaya Thai top/bottom swap).
   const pairLinesMap = new Map<string, string[]>();
   const pairRefFromMap = new Map<string, string>();
   visibleLines.forEach((line) => {
+    const lk = laneKeyForLine(line);
     line.segments.forEach((seg) => {
       if (seg.fromStationId === seg.toStationId) return;
       if (!stations[seg.fromStationId] || !stations[seg.toStationId]) return;
@@ -165,15 +172,45 @@ function buildLinesGeoJSON(
         pairLinesMap.set(pk, list);
         pairRefFromMap.set(pk, seg.fromStationId);
       }
-      if (!list.includes(line.id)) {
-        list.push(line.id);
+      if (!list.includes(lk)) {
+        list.push(lk);
       }
     });
   });
 
-  // Reverse draw order so the TOP line in the left sidebar renders on TOP of the map in MapLibre
-  [...visibleLines].reverse().forEach((line) => {
+  // Track which (station pair, train category) segments have already been drawn;
+  // draw activeLineId first so the selected train always owns its corridor highlight on top.
+  const drawnTrainCatSegs = new Set<string>();
+  const drawOrder = [...visibleLines].reverse();
+  if (activeLineId) {
+    const idx = drawOrder.findIndex((l) => l.id === activeLineId);
+    if (idx >= 0) {
+      const [picked] = drawOrder.splice(idx, 1);
+      drawOrder.push(picked);
+    }
+  }
+  // Draw from top priority backwards for dedup ownership, then emit features in drawOrder
+  const emitList: typeof drawOrder = [];
+  for (let i = drawOrder.length - 1; i >= 0; i--) {
+    emitList.unshift(drawOrder[i]);
+  }
+  const ownerMap = new Map<string, string>();
+  for (let i = drawOrder.length - 1; i >= 0; i--) {
+    const line = drawOrder[i];
+    if (line.mode !== 'train') continue;
+    const cat = (line.system || '__default__').trim().toLowerCase();
+    line.segments.forEach((seg) => {
+      if (seg.fromStationId === seg.toStationId) return;
+      const key = `${getStationPairKey(seg.fromStationId, seg.toStationId)}__${cat}`;
+      if (!ownerMap.has(key)) ownerMap.set(key, line.id);
+    });
+  }
+
+  emitList.forEach((line) => {
     const span = getActiveLineSpan(line, stations, clockMinutes);
+    const lk = laneKeyForLine(line);
+    const trainCat =
+      line.mode === 'train' ? (line.system || '__default__').trim().toLowerCase() : '';
     let realSegIdx = 0;
     const prepared: Array<{
       seg: TransitLine['segments'][number];
@@ -196,6 +233,15 @@ function buildLinesGeoJSON(
         !span.canOperate || realSegIdx < span.startIdx || realSegIdx >= span.endIdx;
       realSegIdx++;
 
+      const pk = getStationPairKey(seg.fromStationId, seg.toStationId);
+      if (line.mode === 'train') {
+        const dedupeKey = `${pk}__${trainCat}`;
+        if (ownerMap.get(dedupeKey) !== line.id || drawnTrainCatSegs.has(dedupeKey)) {
+          return;
+        }
+        drawnTrainCatSegs.add(dedupeKey);
+      }
+
       const fromGrade =
         fromSt.gradeByLine?.[line.id] ?? fromSt.grade ?? 'at-grade';
       const toGrade =
@@ -209,10 +255,9 @@ function buildLinesGeoJSON(
       let coords =
         line.lineStyle === 'smooth' ? smoothPolyline(rawCoords, 10) : [...rawCoords];
 
-      const pk = getStationPairKey(seg.fromStationId, seg.toStationId);
       const sharing = pairLinesMap.get(pk);
       if (sharing && sharing.length > 1) {
-        const slot = sharing.indexOf(line.id);
+        const slot = sharing.indexOf(lk);
         // PATCH 36B: Use the first sharing line's continuous travel direction (never flips at 45°!)
         const refFromId = pairRefFromMap.get(pk);
         const dirSign = refFromId === undefined || seg.fromStationId === refFromId ? 1 : -1;
@@ -674,7 +719,7 @@ export function TransitMap() {
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
         source.setData(
-          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters, state.clockMinutes)
+          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters, state.clockMinutes, state.activeLineId)
         );
       }
       const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -902,7 +947,7 @@ export function TransitMap() {
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
         source.setData(
-          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters, state.clockMinutes)
+          buildLinesGeoJSON(state.lines, state.stations, state.modeFilters, state.clockMinutes, state.activeLineId)
         );
       }
       const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
@@ -926,7 +971,7 @@ export function TransitMap() {
       ensureLineLayers(map, theme);
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
-        source.setData(buildLinesGeoJSON(lines, stations, modeFilters, clockMinutes));
+        source.setData(buildLinesGeoJSON(lines, stations, modeFilters, clockMinutes, activeLineId));
       }
       const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (trSource) {
@@ -935,9 +980,9 @@ export function TransitMap() {
     } catch {
       // Wait for upcoming style.load event to rebuild layers
     }
-  }, [lines, stations, transfers, modeFilters, theme, clockMinutes]);
+  }, [lines, stations, transfers, modeFilters, theme, clockMinutes, activeLineId]);
 
-  // Station & Auto-Interchange markers with SMART bilingual label decluttering & zoom LOD
+  // Station & Auto-Interchange markers with SMART bilingual label decluttering, viewport culling & zoom LOD
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -945,6 +990,16 @@ export function TransitMap() {
     const existing = stationMarkersRef.current;
     const validIds = new Set<string>();
     const zoom = map.getZoom();
+
+    // PATCH 50W: Viewport culling — only mount/update DOM markers inside the visible map area
+    // (with generous padding so panning never pops), dramatically reducing DOM/layout lag.
+    const bounds = map.getBounds();
+    const lngPad = Math.max(0.02, (bounds.getEast() - bounds.getWest()) * 0.18);
+    const latPad = Math.max(0.02, (bounds.getNorth() - bounds.getSouth()) * 0.18);
+    const minLng = bounds.getWest() - lngPad;
+    const maxLng = bounds.getEast() + lngPad;
+    const minLat = bounds.getSouth() - latPad;
+    const maxLat = bounds.getNorth() + latPad;
 
     // Identify terminus stations for slightly higher label priority
     const terminusIds = new Set<string>();
@@ -959,6 +1014,14 @@ export function TransitMap() {
 
     const candidates = Object.values(stations)
       .map((station) => {
+        const isSelected = selectedStationIds.includes(station.id);
+        const [sLng, sLat] = station.coordinates;
+        if (
+          !isSelected &&
+          (sLng < minLng || sLng > maxLng || sLat < minLat || sLat > maxLat)
+        ) {
+          return null;
+        }
         const allPassingLines = getLinesPassingStation(lines, station.id);
         const passingLines = allPassingLines.filter((l) =>
           isLineShown(l, modeFilters)
@@ -969,7 +1032,6 @@ export function TransitMap() {
         );
         // PATCH 35D: Truly unassigned ONLY when NO line anywhere in the project uses this station
         const isUnassigned = allPassingLines.length === 0 && Boolean(station.unassigned);
-        const isSelected = selectedStationIds.includes(station.id);
         const effectiveSize =
           station.markerSize ??
           (station.tier === 'central'
@@ -1136,8 +1198,12 @@ export function TransitMap() {
         .filter(Boolean)
         .join(' · ');
 
+      const elCached = el as HTMLElement & { __mpHtml?: string };
       if (!showLabelIds.has(station.id)) {
-        el.innerHTML = '';
+        if (elCached.__mpHtml !== '') {
+          elCached.__mpHtml = '';
+          el.innerHTML = '';
+        }
         return;
       }
 
@@ -1157,16 +1223,14 @@ export function TransitMap() {
         Boolean(station.nameEn.trim()) &&
         station.nameEn.trim().toLowerCase() !== station.nameTh.trim().toLowerCase();
 
-      if (showFullNames && (hasTh || showEn)) {
-        el.innerHTML = `
-          <span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}">
-            <span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(displayCodes)}</span>${closedPill}</span>
-            ${hasTh ? `<span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>` : ''}
-            ${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}
-          </span>
-        `;
-      } else {
-        el.innerHTML = `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(displayCodes)}</span>${closedPill}</span>`;
+      const nextHtml =
+        showFullNames && (hasTh || showEn)
+          ? `<span class="mp-station-label is-bilingual ${isInterchange ? 'is-hub' : ''}"><span class="mp-station-code-row">${dotsHtml}<span class="mp-code-text">${escapeHtml(displayCodes)}</span>${closedPill}</span>${hasTh ? `<span class="mp-name-th">${formatPipeHtml(station.nameTh)}</span>` : ''}${showEn ? `<span class="mp-name-en">${formatPipeHtml(station.nameEn)}</span>` : ''}</span>`
+          : `<span class="mp-station-label ${isInterchange ? 'is-hub' : ''}">${dotsHtml}<span>${escapeHtml(displayCodes)}</span>${closedPill}</span>`;
+
+      if (elCached.__mpHtml !== nextHtml) {
+        elCached.__mpHtml = nextHtml;
+        el.innerHTML = nextHtml;
       }
     });
 

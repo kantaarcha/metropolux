@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.21';
-export const CURRENT_PATCH = 'PATCH 50V';
+export const APP_VERSION = 'v0.50.22';
+export const CURRENT_PATCH = 'PATCH 50W';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50W',
+    version: 'v0.50.22',
+    titleTh: 'ยุบเส้นรางรถไฟที่ซ้ำทางเป็น 1 เส้นต่อ 1 หมวด และลดอาการหน่วงเมื่อหมุดสถานีเยอะ',
+    titleEn: 'Deduplicate overlapping train tracks per category & drastically improve station marker performance',
+    notesTh: [
+      'ใน buildLinesGeoJSON ยุบเส้นรถไฟที่ใช้ช่วงสถานีและหมวด (system) เดียวกันให้วาดเพียง 1 เส้นคมชัด (เลิกซ้อนทับจนเส้นหนา) โดยสายรถไฟที่กำลังเลือก (activeLineId) จะถูกยกขึ้นมาแสดงด้านบนสุดเสมอ',
+      'เพิ่ม Viewport Culling ให้สร้างและคำนวณหมุด DOM เฉพาะสถานีที่อยู่ในกรอบหน้าจอ (พร้อม margin 18% ป้องกันหมุดเด้งขณะเลื่อนแผนที่)',
+      'เพิ่ม DOM HTML caching บนหมุดสถานี ไม่เขียน el.innerHTML ซ้ำทุกวินาทีเมื่อข้อมูลไม่เปลี่ยน ช่วยลดอาการหน่วง/lag ลงอย่างมาก',
+    ],
+    notesEn: [
+      'Deduplicated overlapping train segments per (station pair, system) in buildLinesGeoJSON so multiple trains sharing a corridor draw one crisp track, prioritizing activeLineId on top',
+      'Added padded viewport culling for station markers so off-screen stations are not mounted or projected',
+      'Cached station marker innerHTML to eliminate redundant DOM thrashing on every clock tick',
+    ],
+  },
   {
     patch: 'PATCH 50V',
     version: 'v0.50.21',
