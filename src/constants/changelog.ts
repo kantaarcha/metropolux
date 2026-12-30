@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.20';
-export const CURRENT_PATCH = 'PATCH 50U';
+export const APP_VERSION = 'v0.50.21';
+export const CURRENT_PATCH = 'PATCH 50V';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50V',
+    version: 'v0.50.21',
+    titleTh: 'ทำสำเนาสายรถไฟแบบขากลับได้จริง และเปลี่ยนปุ่มสลับทิศทางรถไฟให้สลับต้น–ปลายทางจริง',
+    titleEn: 'Added Duplicate Return & real permanent direction reversal for train lines',
+    notesTh: [
+      'เพิ่มตัวเลือก duplicateLine(id, { reverse: true }) และปุ่ม "ทำสำเนาขากลับ" ใน RouteInspector เพื่อคัดลอกสายแบบกลับด้านต้นทาง–ปลายทางจริง (กลับลำดับ segments, waypoints และล้าง stationTimes เพื่อตั้งเวลาขากลับใหม่)',
+      'เพิ่ม action reverseLineDirection(id) และเปลี่ยนปุ่มสลับขาไป/ขากลับของรถไฟใน RouteInspector (ทั้งส่วนภาพรวมและจุดจอด/ผ่าน) ให้สลับต้นทาง–ปลายทางจริง แทนการสลับแค่มุมมอง',
+      'ปิดการใช้มุมมองสลับขาไป/ขากลับแบบจำลองสำหรับสายรถไฟ (เพราะ 1 สายมีทิศทางเดียวจริง)',
+    ],
+    notesEn: [
+      'Extended duplicateLine with { reverse: true } and added a "Dup. Return" button in RouteInspector that flips segments, waypoints, and resets stationTimes for the return trip',
+      'Added reverseLineDirection store action and replaced the view-only Outbound/Return toggle on train lines with real permanent direction reversal',
+      'Disabled the fake view-only reverseDiagram state on train lines',
+    ],
+  },
   {
     patch: 'PATCH 50U',
     version: 'v0.50.20',

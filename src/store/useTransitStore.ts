@@ -227,7 +227,8 @@ interface TransitState {
     >
   ) => void;
   deleteLine: (lineId: string) => void;
-  duplicateLine: (lineId: string) => string | null;
+  duplicateLine: (lineId: string, options?: { reverse?: boolean }) => string | null;
+  reverseLineDirection: (lineId: string) => void;
   toggleLineVisibility: (lineId: string) => void;
   updateLineColor: (lineId: string, color: string) => void;
   updateLineFlagColor: (lineId: string, flagColor: string) => void;
@@ -1142,28 +1143,43 @@ export const useTransitStore = create<TransitState>()(
         });
       },
 
-      duplicateLine: (lineId) => {
+      duplicateLine: (lineId, options) => {
         const current = get();
         const src = current.lines[lineId];
         if (!src) return null;
         if (current.soundEnabled) sfx.click();
-        const suffix = current.language === 'th' ? ' (สำเนา)' : ' (Copy)';
+        const isReverse = Boolean(options?.reverse);
+        const suffix = isReverse
+          ? current.language === 'th'
+            ? ' (ขากลับ)'
+            : ' (Return)'
+          : current.language === 'th'
+            ? ' (สำเนา)'
+            : ' (Copy)';
         const newId = `line_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const now = Date.now();
-        const clonedSegments: RouteSegment[] = src.segments.map((seg, idx) => ({
+        const orderedSegs = isReverse ? [...src.segments].reverse() : src.segments;
+        const clonedSegments: RouteSegment[] = orderedSegs.map((seg, idx) => ({
           ...seg,
           id: `seg_${now}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-          waypoints: seg.waypoints.map((wp) => [wp[0], wp[1]] as LngLat),
+          fromStationId: isReverse ? seg.toStationId : seg.fromStationId,
+          toStationId: isReverse ? seg.fromStationId : seg.toStationId,
+          waypoints: isReverse
+            ? [...seg.waypoints].reverse().map((wp) => [wp[0], wp[1]] as LngLat)
+            : seg.waypoints.map((wp) => [wp[0], wp[1]] as LngLat),
         }));
         const clonedTrips = src.customTrips?.map((tr, idx) => ({
           ...tr,
           id: `trip_${now}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          direction: isReverse ? ('outbound' as const) : tr.direction,
           daysOfWeek: tr.daysOfWeek ? [...tr.daysOfWeek] : undefined,
-          stationTimes: tr.stationTimes
-            ? Object.fromEntries(
-                Object.entries(tr.stationTimes).map(([sid, v]) => [sid, { ...v }])
-              )
-            : undefined,
+          stationTimes: isReverse
+            ? undefined
+            : tr.stationTimes
+              ? Object.fromEntries(
+                  Object.entries(tr.stationTimes).map(([sid, v]) => [sid, { ...v }])
+                )
+              : undefined,
         }));
         const duplicated: TransitLine = {
           ...src,
@@ -1185,6 +1201,42 @@ export const useTransitStore = create<TransitState>()(
           activeLineId: newId,
         }));
         return newId;
+      },
+
+      reverseLineDirection: (lineId) => {
+        set((s) => {
+          const line = s.lines[lineId];
+          if (!line || line.segments.length === 0) return s;
+          if (s.soundEnabled) sfx.toggle();
+          const reversedSegments: RouteSegment[] = [...line.segments]
+            .reverse()
+            .map((seg) => ({
+              ...seg,
+              fromStationId: seg.toStationId,
+              toStationId: seg.fromStationId,
+              waypoints: [...seg.waypoints].reverse().map((wp) => [wp[0], wp[1]] as LngLat),
+            }));
+          const updatedTrips =
+            line.mode === 'train'
+              ? line.customTrips?.map((tr) => ({
+                  ...tr,
+                  direction: 'outbound' as const,
+                  stationTimes: undefined,
+                }))
+              : line.customTrips;
+          return {
+            past: pushPast(s.past, s.stations, s.lines),
+            future: [],
+            lines: {
+              ...s.lines,
+              [lineId]: {
+                ...line,
+                segments: reversedSegments,
+                customTrips: updatedTrips,
+              },
+            },
+          };
+        });
       },
 
       deleteLine: (lineId) => {

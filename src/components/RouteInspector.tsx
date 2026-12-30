@@ -73,6 +73,7 @@ export function RouteInspector() {
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setDefaultGrade = useTransitStore((s) => s.setDefaultGrade);
   const duplicateLine = useTransitStore((s) => s.duplicateLine);
+  const reverseLineDirection = useTransitStore((s) => s.reverseLineDirection);
   const updateLine = useTransitStore((s) => s.updateLine);
   const updateLineColor = useTransitStore((s) => s.updateLineColor);
   const updateLineFlagColor = useTransitStore((s) => s.updateLineFlagColor);
@@ -230,15 +231,49 @@ export function RouteInspector() {
             {totalWaypoints} {t.inspector.waypointsCount}
           </span>
           {originSt && destSt && (
-            <button
-              type="button"
-              className="mp-link-btn mp-dir-swap-btn"
-              onClick={() => setReverseDiagram((v) => !v)}
-              title={language === 'th' ? 'สลับทิศทาง ขาไป / ขากลับ' : 'Reverse direction'}
-            >
-              <ArrowLeftRight size={12} />
-              <span>{reverseDiagram ? (language === 'th' ? 'ขากลับ' : 'Return') : (language === 'th' ? 'ขาไป' : 'Outbound')}</span>
-            </button>
+            line.mode === 'train' ? (
+              <button
+                type="button"
+                className="mp-link-btn mp-dir-swap-btn"
+                onClick={() => {
+                  const hasTts = Boolean(
+                    line.customTrips?.some(
+                      (tr) => tr.stationTimes && Object.keys(tr.stationTimes).length > 0
+                    )
+                  );
+                  if (
+                    hasTts &&
+                    !window.confirm(
+                      language === 'th'
+                        ? 'สลับต้นทาง–ปลายทางจริงหรือไม่? (เวลา TTS รายสถานีจะถูกรีเซ็ตเพื่อตั้งใหม่สำหรับขากลับ)'
+                        : 'Reverse origin and destination? (Per-station TTS times will be reset for the return direction.)'
+                    )
+                  ) {
+                    return;
+                  }
+                  setReverseDiagram(false);
+                  reverseLineDirection(line.id);
+                }}
+                title={
+                  language === 'th'
+                    ? 'สลับต้นทาง–ปลายทางของขบวนรถไฟนี้จริง'
+                    : 'Permanently reverse this train line direction'
+                }
+              >
+                <ArrowLeftRight size={12} />
+                <span>{language === 'th' ? 'สลับต้น–ปลายทาง' : 'Reverse route'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="mp-link-btn mp-dir-swap-btn"
+                onClick={() => setReverseDiagram((v) => !v)}
+                title={language === 'th' ? 'สลับทิศทาง ขาไป / ขากลับ' : 'Reverse direction'}
+              >
+                <ArrowLeftRight size={12} />
+                <span>{reverseDiagram ? (language === 'th' ? 'ขากลับ' : 'Return') : (language === 'th' ? 'ขาไป' : 'Outbound')}</span>
+              </button>
+            )
           )}
         </div>
 
@@ -250,7 +285,7 @@ export function RouteInspector() {
           const effDestSt = span.effectiveDestId ? stations[span.effectiveDestId] : undefined;
           const maxIdx = orderedIds.length - 1;
           const toBaseIdx = (viewIdx: number) =>
-            reverseDiagram ? maxIdx - viewIdx : viewIdx;
+            line.mode !== 'train' && reverseDiagram ? maxIdx - viewIdx : viewIdx;
           const isSegClosed = (baseA: number, baseB: number) => {
             if (!span.canOperate) return true;
             const lo = Math.min(baseA, baseB);
@@ -830,6 +865,20 @@ export function RouteInspector() {
                 style={{ width: '100%' }}
                 title={
                   language === 'th'
+                    ? 'ทำสำเนาสายนี้แบบกลับทิศทาง (สลับต้นทาง–ปลายทางจริงสำหรับเที่ยวขากลับ)'
+                    : 'Duplicate this line reversed (swap origin & destination for the return trip)'
+                }
+                onClick={() => duplicateLine(activeLine.id, { reverse: true })}
+              >
+                <ArrowLeftRight size={14} />
+                <span>{language === 'th' ? 'ทำสำเนาขากลับ' : 'Dup. Return'}</span>
+              </button>
+              <button
+                type="button"
+                className="mp-btn-ghost"
+                style={{ width: '100%', gridColumn: '1 / -1' }}
+                title={
+                  language === 'th'
                     ? 'ส่งออกเฉพาะสายนี้เป็นไฟล์ JSON'
                     : 'Export this line as JSON'
                 }
@@ -1051,23 +1100,57 @@ export function RouteInspector() {
                   {stopPatternOpen && (
                     <div className="mp-sp-panel">
                       <div className="mp-sp-toolbar">
-                        <button
-                          type="button"
-                          className="mp-sp-tool-btn"
-                          onClick={() => setReverseDiagram((v) => !v)}
-                          title={language === 'th' ? 'สลับเรียงขาไป / ขามา' : 'Toggle direction order'}
-                        >
-                          <ArrowLeftRight size={11} />
-                          <span>
-                            {reverseDiagram
-                              ? language === 'th'
-                                ? 'ขามา'
-                                : 'Inbound'
-                              : language === 'th'
-                                ? 'ขาไป'
-                                : 'Outbound'}
-                          </span>
-                        </button>
+                        {activeLine.mode === 'train' ? (
+                          <button
+                            type="button"
+                            className="mp-sp-tool-btn"
+                            onClick={() => {
+                              const hasTts = Boolean(
+                                activeLine.customTrips?.some(
+                                  (tr) => tr.stationTimes && Object.keys(tr.stationTimes).length > 0
+                                )
+                              );
+                              if (
+                                hasTts &&
+                                !window.confirm(
+                                  language === 'th'
+                                    ? 'สลับต้นทาง–ปลายทางจริงหรือไม่? (เวลา TTS รายสถานีจะถูกรีเซ็ตเพื่อตั้งใหม่สำหรับขากลับ)'
+                                    : 'Reverse origin and destination? (Per-station TTS times will be reset for the return direction.)'
+                                )
+                              ) {
+                                return;
+                              }
+                              setReverseDiagram(false);
+                              reverseLineDirection(activeLine.id);
+                            }}
+                            title={
+                              language === 'th'
+                                ? 'สลับต้นทาง–ปลายทางจริงของสายรถไฟนี้'
+                                : 'Permanently reverse this train line'
+                            }
+                          >
+                            <ArrowLeftRight size={11} />
+                            <span>{language === 'th' ? 'สลับต้น–ปลายทาง' : 'Reverse'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="mp-sp-tool-btn"
+                            onClick={() => setReverseDiagram((v) => !v)}
+                            title={language === 'th' ? 'สลับเรียงขาไป / ขามา' : 'Toggle direction order'}
+                          >
+                            <ArrowLeftRight size={11} />
+                            <span>
+                              {reverseDiagram
+                                ? language === 'th'
+                                  ? 'ขามา'
+                                  : 'Inbound'
+                                : language === 'th'
+                                  ? 'ขาไป'
+                                  : 'Outbound'}
+                            </span>
+                          </button>
+                        )}
                         <span className="mp-sp-count-hint">
                           {language === 'th'
                             ? `${midIds.length - skippedSet.size}/${midIds.length} จุดกลางทาง`
