@@ -111,6 +111,7 @@ interface TransitState {
   changelogOpen: boolean;
   soundEnabled: boolean;
   modeFilters: Record<TransitMode, boolean>;
+  enabledDlcIds: string[];
   activeLineId: string | null;
   selectedStationId: string | null;
   selectedStationIds: string[];
@@ -187,6 +188,8 @@ interface TransitState {
   toggleSound: () => void;
   toggleModeFilter: (mode: TransitMode) => void;
   setModesEnabled: (modes: TransitMode[], enabled: boolean) => void;
+  setDlcEnabled: (dlcId: string, modes: TransitMode[], enabled: boolean) => void;
+  setEnabledDlcs: (dlcIds: string[], activeModes: TransitMode[], allModes: TransitMode[]) => void;
   setActiveLineId: (id: string | null) => void;
   setSelectedStationId: (id: string | null) => void;
   toggleSelectStation: (id: string) => void;
@@ -717,6 +720,7 @@ export const useTransitStore = create<TransitState>()(
       changelogOpen: false,
       soundEnabled: true,
       modeFilters: { ...DEFAULT_MODE_FILTERS },
+      enabledDlcIds: ['core-metro', 'dlc-train'],
       activeLineId: null,
       selectedStationId: null,
       selectedStationIds: [],
@@ -932,6 +936,30 @@ export const useTransitStore = create<TransitState>()(
             next[m] = enabled;
           });
           return { modeFilters: next };
+        }),
+      setDlcEnabled: (dlcId, modes, enabled) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          const nextDlcs = enabled
+            ? Array.from(new Set([...s.enabledDlcIds, dlcId]))
+            : s.enabledDlcIds.filter((id) => id !== dlcId);
+          const nextFilters = { ...s.modeFilters };
+          modes.forEach((m) => {
+            nextFilters[m] = enabled;
+          });
+          return { enabledDlcIds: nextDlcs, modeFilters: nextFilters };
+        }),
+      setEnabledDlcs: (dlcIds, activeModes, allModes) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          const nextFilters = { ...s.modeFilters };
+          allModes.forEach((m) => {
+            nextFilters[m] = false;
+          });
+          activeModes.forEach((m) => {
+            nextFilters[m] = true;
+          });
+          return { enabledDlcIds: [...dlcIds], modeFilters: nextFilters };
         }),
       setActiveLineId: (activeLineId) => set({ activeLineId }),
       setSelectedStationId: (selectedStationId) =>
@@ -2630,6 +2658,7 @@ export const useTransitStore = create<TransitState>()(
         showWaypoints: state.showWaypoints,
         rightPanelOpen: state.rightPanelOpen,
         modeFilters: state.modeFilters,
+        enabledDlcIds: state.enabledDlcIds,
         userName: state.userName,
         userRole: state.userRole,
         distanceUnit: state.distanceUnit,

@@ -103,31 +103,31 @@ export function DlcModal({
   onClose: () => void;
 }) {
   const language = useTransitStore((s) => s.language);
-  const modeFilters = useTransitStore((s) => s.modeFilters);
-  const setModesEnabled = useTransitStore((s) => s.setModesEnabled);
+  const enabledDlcIds = useTransitStore((s) => s.enabledDlcIds);
+  const setDlcEnabled = useTransitStore((s) => s.setDlcEnabled);
+  const setEnabledDlcs = useTransitStore((s) => s.setEnabledDlcs);
   const t = TRANSLATIONS[language];
 
   if (!open) return null;
 
-  const isPackEnabled = (pack: DlcPack) =>
-    pack.modes.some((m) => modeFilters[m] !== false);
+  const isPackEnabled = (pack: DlcPack) => enabledDlcIds.includes(pack.id);
 
   const enabledCount = DLC_PACKS.filter(isPackEnabled).length;
 
   const togglePack = (pack: DlcPack) => {
     const next = !isPackEnabled(pack);
-    setModesEnabled(pack.modes, next);
+    setDlcEnabled(pack.id, pack.modes, next);
   };
 
   const enableAll = () => {
+    const allIds = DLC_PACKS.map((p) => p.id);
     const allModes = DLC_PACKS.flatMap((p) => p.modes);
-    setModesEnabled(allModes, true);
+    setEnabledDlcs(allIds, allModes, allModes);
   };
 
   const resetCorePlusRail = () => {
     const allModes = DLC_PACKS.flatMap((p) => p.modes);
-    setModesEnabled(allModes, false);
-    setModesEnabled(['metro', 'train'], true);
+    setEnabledDlcs(['core-metro', 'dlc-train'], ['metro', 'train'], allModes);
   };
 
   return createPortal(

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.12';
-export const CURRENT_PATCH = 'PATCH 50M';
+export const APP_VERSION = 'v0.50.13';
+export const CURRENT_PATCH = 'PATCH 50N';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50N',
+    version: 'v0.50.13',
+    titleTh: 'ซ่อนประเภทขนส่งที่ปิด DLC อยู่ ออกจากแถบ "กรองประเภท"',
+    titleEn: 'Hide disabled DLC modes from the sidebar Filter by Mode bar',
+    notesTh: [
+      'แยกสถานะแพ็กที่เปิดใช้ (enabledDlcIds) ออกจากตัวกรองชั่วคราว (modeFilters) อย่างชัดเจน',
+      'แถบ "กรองประเภท" ด้านซ้ายมือจะแสดงเฉพาะประเภทขนส่งของ DLC ที่ผู้ใช้เปิดใช้งานไว้เท่านั้น (ปิด DLC แล้วจะหายจากแถบกรองทันที และกดกรองเปิด–ปิดชั่วคราวได้โดยไม่ปิด DLC)',
+    ],
+    notesEn: [
+      'Separated enabledDlcIds (persisted DLC packs) from modeFilters (active map filter toggles)',
+      'The sidebar Filter by Mode bar now renders only modes belonging to currently enabled DLC packs',
+    ],
+  },
   {
     patch: 'PATCH 50M',
     version: 'v0.50.12',

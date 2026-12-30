@@ -24,7 +24,7 @@ import { getLineBadgeStyle } from '../utils/color';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
 import { SystemPicker } from './SystemPicker';
-import { DlcModal } from './DlcModal';
+import { DLC_PACKS, DlcModal } from './DlcModal';
 
 const MODES = ALL_TRANSIT_MODES;
 const CORE_FILTER_MODES: TransitMode[] = ['train', 'metro', 'ferry', 'bus', 'tram'];
@@ -38,6 +38,7 @@ export function LineSidebar() {
   const clockMinutes = useTransitStore((s) => s.clockMinutes);
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const modeFilters = useTransitStore((s) => s.modeFilters);
+  const enabledDlcIds = useTransitStore((s) => s.enabledDlcIds);
   const createLine = useTransitStore((s) => s.createLine);
   const updateLine = useTransitStore((s) => s.updateLine);
   const deleteLine = useTransitStore((s) => s.deleteLine);
@@ -140,48 +141,70 @@ export function LineSidebar() {
             <span>DLC</span>
           </button>
         </div>
-        <div className="mp-mode-grid">
-          {CORE_FILTER_MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              className={`mp-filter-chip ${modeFilters[m] ? 'is-on' : 'is-off'}`}
-              onClick={() => toggleModeFilter(m)}
-              title={t.modes[m]}
-            >
-              <ModeIcon mode={m} size={13} />
-              <span>{t.modes[m]}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`mp-filter-chip ${
-              OTHER_FILTER_MODES.some((m) => modeFilters[m]) ? 'is-on' : 'is-off'
-            }`}
-            onClick={() => setShowOtherFilters((v) => !v)}
-            aria-expanded={showOtherFilters}
-            title={language === 'th' ? 'ประเภทอื่น ๆ' : 'Other modes'}
-          >
-            <Plus size={13} />
-            <span>{language === 'th' ? 'อื่น ๆ' : 'Others'}</span>
-          </button>
-        </div>
-        {showOtherFilters && (
-          <div className="mp-mode-grid" style={{ marginTop: 6 }}>
-            {OTHER_FILTER_MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={`mp-filter-chip ${modeFilters[m] ? 'is-on' : 'is-off'}`}
-                onClick={() => toggleModeFilter(m)}
-                title={t.modes[m]}
-              >
-                <ModeIcon mode={m} size={13} />
-                <span>{t.modes[m]}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {(() => {
+          const unlockedSet = new Set(
+            DLC_PACKS.filter((p) => enabledDlcIds.includes(p.id)).flatMap((p) => p.modes)
+          );
+          const visibleCore = CORE_FILTER_MODES.filter((m) => unlockedSet.has(m));
+          const visibleOther = OTHER_FILTER_MODES.filter((m) => unlockedSet.has(m));
+          if (visibleCore.length === 0 && visibleOther.length === 0) {
+            return (
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)', padding: '2px 0' }}>
+                {language === 'th'
+                  ? 'ยังไม่ได้เปิดแพ็ก DLC กดปุ่ม DLC ด้านบนเพื่อเปิดใช้งาน'
+                  : 'No DLC enabled. Click DLC above to activate packs.'}
+              </div>
+            );
+          }
+          return (
+            <>
+              <div className="mp-mode-grid">
+                {visibleCore.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`mp-filter-chip ${modeFilters[m] ? 'is-on' : 'is-off'}`}
+                    onClick={() => toggleModeFilter(m)}
+                    title={t.modes[m]}
+                  >
+                    <ModeIcon mode={m} size={13} />
+                    <span>{t.modes[m]}</span>
+                  </button>
+                ))}
+                {visibleOther.length > 0 && (
+                  <button
+                    type="button"
+                    className={`mp-filter-chip ${
+                      visibleOther.some((m) => modeFilters[m]) ? 'is-on' : 'is-off'
+                    }`}
+                    onClick={() => setShowOtherFilters((v) => !v)}
+                    aria-expanded={showOtherFilters}
+                    title={language === 'th' ? 'ประเภทอื่น ๆ' : 'Other modes'}
+                  >
+                    <Plus size={13} />
+                    <span>{language === 'th' ? 'อื่น ๆ' : 'Others'}</span>
+                  </button>
+                )}
+              </div>
+              {showOtherFilters && visibleOther.length > 0 && (
+                <div className="mp-mode-grid" style={{ marginTop: 6 }}>
+                  {visibleOther.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={`mp-filter-chip ${modeFilters[m] ? 'is-on' : 'is-off'}`}
+                      onClick={() => toggleModeFilter(m)}
+                      title={t.modes[m]}
+                    >
+                      <ModeIcon mode={m} size={13} />
+                      <span>{t.modes[m]}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
       {isCreating && (
