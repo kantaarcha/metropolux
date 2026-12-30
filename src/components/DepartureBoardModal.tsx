@@ -745,6 +745,12 @@ export function DepartureBoardModal({
           )[dirStIdx];
           const schedArrMin = resolvedHere ? resolvedHere.schedArrMin : (baseD + Math.round(Math.min(totalDur, Math.max(offsetHere, 0)))) % 1440;
           const schedDepMin = resolvedHere ? resolvedHere.schedDepMin : (schedArrMin + dwellMin) % 1440;
+          const effectiveDwellMin =
+            isPassThrough || isTerminus
+              ? 0
+              : schedDepMin >= schedArrMin
+                ? schedDepMin - schedArrMin
+                : schedDepMin + 1440 - schedArrMin;
           const sv =
             line.mode === 'train'
               ? computeTrainTripVariance(
@@ -836,7 +842,7 @@ export function DepartureBoardModal({
             isTerminusHere,
             schedArr: isOriginHere ? '—' : formatClockHHMM(schedArrMin),
             schedDep: isPassThrough || isTerminusHere ? '—' : formatClockHHMM(schedDepMin),
-            dwellMin,
+            dwellMin: effectiveDwellMin,
             actualArr: !isOriginHere && arrDelta !== 0 ? formatClockHHMM(actArrMin) : undefined,
             actualDep:
               !isPassThrough && !isTerminusHere && depDelta !== 0

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.11';
-export const CURRENT_PATCH = 'PATCH 50L';
+export const APP_VERSION = 'v0.50.12';
+export const CURRENT_PATCH = 'PATCH 50M';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50M',
+    version: 'v0.50.12',
+    titleTh: 'แสดงเวลาจอดจริงตามตาราง TTS และปรับเวลาจอดเองได้ในโหมด TTS แก้ไข',
+    titleEn: 'Display real TTS dwell minutes & allow direct dwell editing in TTS edit mode',
+    notesTh: [
+      'แก้บัคแท็บ "เต็มระบบ" (DepartureBoardModal) และ VehicleTtsModal ที่ค้างแสดงค่าเริ่มต้น "จอด 2 นาที" ให้คำนวณจากเวลาเข้า–ออกจริงในตาราง TTS (schedDepMin − schedArrMin)',
+      'เพิ่มช่องกรอกจำนวนนาทีจอดโดยตรงในโหมดแก้ไข TTS (VehicleTtsModal) ระบบจะคำนวณเวลาออกจากสถานีและอัปเดตสถานีถัดไปให้อัตโนมัติ',
+    ],
+    notesEn: [
+      'Fixed Full System LED and VehicleTtsModal to compute real dwell minutes from resolved TTS arrival/departure times instead of falling back to the 2-minute default',
+      'Added inline dwell-minute numeric input in TTS edit mode (auto-updates departure time and recalculates downstream passing stations)',
+    ],
+  },
   {
     patch: 'PATCH 50L',
     version: 'v0.50.11',

@@ -101,6 +101,40 @@ export function VehicleTtsModal({
     });
   };
 
+  const handleUpdateStationDwell = (
+    sid: string,
+    schedArrMin: number,
+    rawMinutes: string
+  ) => {
+    if (!matchedTrip) return;
+    const parsed = Number.parseInt(rawMinutes, 10);
+    if (!Number.isFinite(parsed)) return;
+    const nextDwell = Math.max(0, Math.min(180, parsed));
+    const prevTimes = matchedTrip.stationTimes ?? {};
+    const prevEntry = prevTimes[sid] ?? {};
+    const nextArr = prevEntry.arr || formatClockHHMM(schedArrMin);
+    const arrBase = parseHHMMToMinutes(nextArr) ?? schedArrMin;
+    const nextDep = formatClockHHMM((arrBase + nextDwell + 1440) % 1440);
+    const nextTimes = {
+      ...prevTimes,
+      [sid]: {
+        ...prevEntry,
+        arr: nextArr,
+        dep: nextDep,
+      },
+    };
+    updateLine(line.id, {
+      customTrips: (line.customTrips ?? []).map((tr) =>
+        tr.id === matchedTrip.id
+          ? {
+              ...tr,
+              stationTimes: nextTimes,
+            }
+          : tr
+      ),
+    });
+  };
+
   const handleResetAllStationTimes = () => {
     if (!matchedTrip) return;
     updateLine(line.id, {
@@ -256,10 +290,7 @@ export function VehicleTtsModal({
     const st = stations[sid];
     const isTerminus = idx === 0 || idx === orderedIds.length - 1;
     const isPass = !isTerminus && skippedSet.has(sid);
-    const dwellMin = baseDwells[idx];
     const manual = matchedTrip?.stationTimes?.[sid];
-    const manualArrMin = manual?.arr ? parseHHMMToMinutes(manual.arr) : null;
-    const manualDepMin = manual?.dep ? parseHHMMToMinutes(manual.dep) : null;
 
     const schedArrMin = resolvedSchedule[idx].schedArrMin;
     const schedDepMin = resolvedSchedule[idx].schedDepMin;
@@ -285,11 +316,11 @@ export function VehicleTtsModal({
     const displayDelta = idx === 0 ? depDelta : arrDelta;
 
     const effectiveDwellMin =
-      !isPass && !isTerminus && manualArrMin !== null && manualDepMin !== null
-        ? manualDepMin >= manualArrMin
-          ? manualDepMin - manualArrMin
-          : manualDepMin + 1440 - manualArrMin
-        : dwellMin;
+      isPass || isTerminus
+        ? 0
+        : schedDepMin >= schedArrMin
+          ? schedDepMin - schedArrMin
+          : schedDepMin + 1440 - schedArrMin;
 
     let statusText: string;
     let statusKind: 'pass' | 'departed' | 'boarding' | 'ontime' | 'delayed' | 'early';
@@ -379,6 +410,7 @@ export function VehicleTtsModal({
       isOrigin: idx === 0,
       isDest: idx === orderedIds.length - 1,
       isCurrent: !previewMode && (atIdx === idx || idx === nextStopIdx),
+      schedArrMin,
       dwellMin: effectiveDwellMin,
       manualArr: manual?.arr ?? '',
       manualDep: manual?.dep ?? '',
@@ -648,19 +680,50 @@ export function VehicleTtsModal({
                   )}
                 </div>
                 <div className="mp-tts-cell is-center">
-                  <span
-                    className={`mp-tts-dwell-pill ${
-                      r.isPass ? 'is-pass' : r.dwellMin >= 5 ? 'is-long' : ''
-                    }`}
-                  >
-                    {r.isPass
-                      ? language === 'th'
-                        ? 'ผ่าน'
-                        : 'PASS'
-                      : r.dwellMin > 0
-                        ? `${r.dwellMin} ${language === 'th' ? 'นาที' : 'm'}`
-                        : '—'}
-                  </span>
+                  {isEditing && !r.isOrigin && !r.isDest && !r.isPass ? (
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 3,
+                        fontSize: 11,
+                        color: '#cbd5e1',
+                      }}
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        max={180}
+                        step={1}
+                        className="mp-vtts-time-input"
+                        style={{
+                          width: 48,
+                          textAlign: 'center',
+                          padding: '2px 4px',
+                        }}
+                        value={r.dwellMin}
+                        onChange={(e) =>
+                          handleUpdateStationDwell(r.sid, r.schedArrMin, e.target.value)
+                        }
+                        aria-label={language === 'th' ? 'เวลาจอด (นาที)' : 'Dwell minutes'}
+                      />
+                      <span>{language === 'th' ? 'น.' : 'm'}</span>
+                    </label>
+                  ) : (
+                    <span
+                      className={`mp-tts-dwell-pill ${
+                        r.isPass ? 'is-pass' : r.dwellMin >= 5 ? 'is-long' : ''
+                      }`}
+                    >
+                      {r.isPass
+                        ? language === 'th'
+                          ? 'ผ่าน'
+                          : 'PASS'
+                        : r.dwellMin > 0
+                          ? `${r.dwellMin} ${language === 'th' ? 'นาที' : 'm'}`
+                          : '—'}
+                    </span>
+                  )}
                 </div>
                 <div className="mp-tts-cell is-center">
                   <span className={`mp-tts-diff is-${r.diffKind}`}>
