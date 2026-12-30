@@ -186,6 +186,7 @@ interface TransitState {
   setChangelogOpen: (open: boolean) => void;
   toggleSound: () => void;
   toggleModeFilter: (mode: TransitMode) => void;
+  setModesEnabled: (modes: TransitMode[], enabled: boolean) => void;
   setActiveLineId: (id: string | null) => void;
   setSelectedStationId: (id: string | null) => void;
   toggleSelectStation: (id: string) => void;
@@ -923,6 +924,15 @@ export const useTransitStore = create<TransitState>()(
             [mode]: !s.modeFilters[mode],
           },
         })),
+      setModesEnabled: (modes, enabled) =>
+        set((s) => {
+          if (s.soundEnabled) sfx.click();
+          const next = { ...s.modeFilters };
+          modes.forEach((m) => {
+            next[m] = enabled;
+          });
+          return { modeFilters: next };
+        }),
       setActiveLineId: (activeLineId) => set({ activeLineId }),
       setSelectedStationId: (selectedStationId) =>
         set({

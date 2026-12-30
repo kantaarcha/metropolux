@@ -10,6 +10,7 @@ import {
   Layers,
   Maximize2,
   MousePointer2,
+  Package,
   PanelRight,
   Pause,
   Play,
@@ -28,6 +29,7 @@ import { getMapInstance } from '../utils/mapBridge';
 import { MetropoluxLogo } from './MetropoluxLogo';
 import { ClockPopoverButton } from './ClockPopoverButton';
 import { QuestPanel } from './QuestPanel';
+import { DlcModal } from './DlcModal';
 import type { CloudSyncState } from './CloudSyncModal';
 import type { MapStyle, ToolMode, TransitProjectData } from '../types/transit';
 
@@ -48,6 +50,7 @@ export function TopBar({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
+  const [dlcOpen, setDlcOpen] = useState(false);
 
   const language = useTransitStore((s) => s.language);
   const mapStyle = useTransitStore((s) => s.mapStyle);
@@ -231,6 +234,19 @@ export function TopBar({
           )}
         </button>
 
+        <button
+          type="button"
+          className={`mp-icon-btn ${dlcOpen ? 'is-on' : ''}`}
+          onClick={() => setDlcOpen(true)}
+          title={
+            language === 'th'
+              ? 'คลัง DLC (เลือกแพ็กประเภทขนส่ง)'
+              : 'DLC Store (Transit expansions)'
+          }
+        >
+          <Package size={14} />
+        </button>
+
         <div className="mp-tb-divider mp-hide-sm" />
 
         {onOpenCloudSync && (
@@ -371,6 +387,7 @@ export function TopBar({
       </div>
     </header>
     <QuestPanel open={questOpen} onClose={() => setQuestOpen(false)} />
+    <DlcModal open={dlcOpen} onClose={() => setDlcOpen(false)} />
     </>
   );
 }

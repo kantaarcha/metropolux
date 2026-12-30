@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.10';
-export const CURRENT_PATCH = 'PATCH 50K';
+export const APP_VERSION = 'v0.50.11';
+export const CURRENT_PATCH = 'PATCH 50L';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50L',
+    version: 'v0.50.11',
+    titleTh: 'เพิ่มคลัง DLC ประเภทการขนส่ง (สไตล์หน้าร้านค้า) เปิดซ้อนกันเพื่อกรองแผนที่ได้ทันที',
+    titleEn: 'Added storefront-style Transit DLC Store to enable and stack transport mode expansions',
+    notesTh: [
+      'สร้างหน้าต่างคลัง DLC (DlcModal) แบ่งเป็นตัวเกมหลัก Metropolux Core (รถไฟฟ้า) และ DLC ฟรี 5 แพ็ก: รถไฟ, รถราง, รถเมล์, เรือโดยสาร และขนส่งท้องถิ่นไทย',
+      'กดเปิด/ปิดหลายแพ็กซ้อนกันได้ทันที เชื่อมกับตัวกรอง modeFilters เดิมโดยอัตโนมัติ พร้อมปุ่มลัด "รถไฟฟ้า + รถไฟ" และ "เปิดทั้งหมด"',
+      'เพิ่มปุ่มเข้าคลัง DLC ทั้งที่หัวแถบกรองด้านซ้ายมือ (LineSidebar) และปุ่มกล่องแพ็กเกจด้านบน (TopBar)',
+    ],
+    notesEn: [
+      'Created DlcModal storefront presenting Metropolux Core (Metro) as Base Game and Train, Tram, Bus, Ferry, and Thai Local Transit as free stackable DLC packs',
+      'Toggling packs updates modeFilters atomically via setModesEnabled, with quick "Metro + Train" and "Enable All" actions',
+      'Added DLC entry buttons in both the LineSidebar filter header and TopBar',
+    ],
+  },
   {
     patch: 'PATCH 50K',
     version: 'v0.50.10',

@@ -6,6 +6,7 @@ import {
   EyeOff,
   Flag,
   GripVertical,
+  Package,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ import { getLineBadgeStyle } from '../utils/color';
 import { ALL_TRANSIT_MODES, ModeIcon } from './ModeIcon';
 import { PipeText } from './PipeText';
 import { SystemPicker } from './SystemPicker';
+import { DlcModal } from './DlcModal';
 
 const MODES = ALL_TRANSIT_MODES;
 const CORE_FILTER_MODES: TransitMode[] = ['train', 'metro', 'ferry', 'bus', 'tram'];
@@ -51,6 +53,7 @@ export function LineSidebar() {
   const lineList = Object.values(lines);
 
   const [isCreating, setIsCreating] = useState(false);
+  const [dlcOpen, setDlcOpen] = useState(false);
   const [mode, setMode] = useState<TransitMode>('metro');
   const [system, setSystem] = useState('');
   const [code, setCode] = useState('');
@@ -111,7 +114,32 @@ export function LineSidebar() {
       </div>
 
       <div className="mp-filter-bar">
-        <span className="mp-label">{t.sidebar.filterTitle}</span>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 6,
+            marginBottom: 6,
+          }}
+        >
+          <span className="mp-label" style={{ marginBottom: 0 }}>
+            {t.sidebar.filterTitle}
+          </span>
+          <button
+            type="button"
+            className="mp-dlc-open-pill"
+            onClick={() => setDlcOpen(true)}
+            title={
+              language === 'th'
+                ? 'เปิดคลัง DLC เพื่อเลือกแพ็กขนส่งที่ต้องการ'
+                : 'Open DLC Store to enable/stack transit packs'
+            }
+          >
+            <Package size={12} />
+            <span>DLC</span>
+          </button>
+        </div>
         <div className="mp-mode-grid">
           {CORE_FILTER_MODES.map((m) => (
             <button
@@ -709,6 +737,7 @@ export function LineSidebar() {
           </button>
         </div>
       )}
+      <DlcModal open={dlcOpen} onClose={() => setDlcOpen(false)} />
     </aside>
   );
 }
