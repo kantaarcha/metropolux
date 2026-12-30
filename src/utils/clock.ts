@@ -123,21 +123,33 @@ export function getActiveScheduledTrips(
   const preWindowMin = isTrain ? 20 : 0;
   const postWindowMin = isTrain ? 20 : 0;
 
-  // Built destination ID for partial-route TTS test drive (PATCH 45B)
-  const { destinationId: lastBuiltId } = getLineTerminusIds(line);
+  // Built origin/destination IDs for TTS-synced scheduling & partial-route test drive
+  const { originId: firstBuiltId, destinationId: lastBuiltId } = getLineTerminusIds(line);
 
   for (const tr of trips) {
     if (dayOfWeek !== undefined && !isTripOperatingOnDay(tr, dayOfWeek)) continue;
-    const baseD = parseHHMMToMinutes(tr.departTime);
+    let baseD = parseHHMMToMinutes(tr.departTime);
     let baseA = parseHHMMToMinutes(tr.arriveTime);
     if (baseD === null || baseA === null) continue;
 
-    // Test drive: if the last built station has a TTS time earlier/different than arriveTime, follow TTS!
-    if (isTrain && lastBuiltId && tr.stationTimes?.[lastBuiltId]) {
-      const m = tr.stationTimes[lastBuiltId];
-      const ttsEnd = parseHHMMToMinutes(m.arr ?? m.dep ?? '');
-      if (ttsEnd !== null) {
-        baseA = ttsEnd;
+    // Follow TTS origin/destination overrides so duplicated lines edited in TTS run on TTS times immediately
+    if (isTrain && tr.stationTimes) {
+      const isReturn = (tr.direction ?? 'outbound') === 'return';
+      const origId = isReturn ? lastBuiltId : firstBuiltId;
+      const destId = isReturn ? firstBuiltId : lastBuiltId;
+      if (origId && tr.stationTimes[origId]) {
+        const m = tr.stationTimes[origId];
+        const ttsStart = parseHHMMToMinutes(m.dep ?? m.arr ?? '');
+        if (ttsStart !== null) {
+          baseD = ttsStart;
+        }
+      }
+      if (destId && tr.stationTimes[destId]) {
+        const m = tr.stationTimes[destId];
+        const ttsEnd = parseHHMMToMinutes(m.arr ?? m.dep ?? '');
+        if (ttsEnd !== null) {
+          baseA = ttsEnd;
+        }
       }
     }
 

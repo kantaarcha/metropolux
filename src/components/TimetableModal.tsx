@@ -707,7 +707,18 @@ export function TimetableModal() {
                 ) : (
                   <div className="mp-tt-trip-list">
                     {customTrips.map((tr) => {
-                      const dur = computeTripDurationLabel(tr.departTime, tr.arriveTime, language);
+                      const baseIds = getLineStationIds(activeLine);
+                      const isReturn = (tr.direction ?? 'outbound') === 'return';
+                      const orderedIds = isReturn ? [...baseIds].reverse() : baseIds;
+                      const origId = orderedIds[0];
+                      const destId = orderedIds[orderedIds.length - 1];
+                      const effDepart =
+                        (origId && (tr.stationTimes?.[origId]?.dep || tr.stationTimes?.[origId]?.arr)) ||
+                        tr.departTime;
+                      const effArrive =
+                        (destId && (tr.stationTimes?.[destId]?.arr || tr.stationTimes?.[destId]?.dep)) ||
+                        tr.arriveTime;
+                      const dur = computeTripDurationLabel(effDepart, effArrive, language);
                       const delay = activeLine.mode === 'train' ? tr.delayMinutes ?? 0 : 0;
                       const runsToday = isTripOperatingOnDay(tr, selectedDay);
                       const activeDays =
@@ -739,9 +750,9 @@ export function TimetableModal() {
                             )}
                           </span>
                           <span className="mp-tt-trip-times">
-                            <strong>{tr.departTime}</strong>
+                            <strong>{effDepart}</strong>
                             <span className="mp-tt-arrow">–</span>
-                            <strong>{tr.arriveTime}</strong>
+                            <strong>{effArrive}</strong>
                           </span>
                           {activeLine.mode === 'train' ? (
                             <input

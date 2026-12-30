@@ -88,11 +88,22 @@ export function VehicleTtsModal({
     const nextTimes = { ...prevTimes };
     if (nextEntry.arr || nextEntry.dep) nextTimes[sid] = nextEntry;
     else delete nextTimes[sid];
+
+    const fIds = getLineStationIds(line);
+    const aIds = fIds.slice(snapshot.startIdx, snapshot.endIdx + 1);
+    const oIds = snapshot.goingForward ? aIds : [...aIds].reverse();
+    const isOriginStop = oIds.length > 0 && sid === oIds[0];
+    const isDestStop = oIds.length > 0 && sid === oIds[oIds.length - 1];
+
     updateLine(line.id, {
       customTrips: (line.customTrips ?? []).map((tr) =>
         tr.id === matchedTrip.id
           ? {
               ...tr,
+              departTime:
+                isOriginStop && field === 'dep' && value ? value : tr.departTime,
+              arriveTime:
+                isDestStop && field === 'arr' && value ? value : tr.arriveTime,
               stationTimes:
                 Object.keys(nextTimes).length > 0 ? nextTimes : undefined,
             }

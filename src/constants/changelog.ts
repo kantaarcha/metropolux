@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.14';
-export const CURRENT_PATCH = 'PATCH 50O';
+export const APP_VERSION = 'v0.50.15';
+export const CURRENT_PATCH = 'PATCH 50P';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50P',
+    version: 'v0.50.15',
+    titleTh: 'ซิงก์เวลาที่แก้ใน TTS กลับไปยังเที่ยวรถในตารางการเดินรถและแผนที่ทันที (แก้บัครถไฟค้างหลังทำสำเนา)',
+    titleEn: 'Synced TTS origin/destination edits back to trip departTime/arriveTime and live map simulation',
+    notesTh: [
+      'เมื่อแก้ไขเวลาออกต้นทางหรือเวลาถึงปลายทางในหน้า TTS (VehicleTtsModal) ระบบจะอัปเดต departTime และ arriveTime ของเที่ยวรถให้อัตโนมัติ',
+      'ปรับ getActiveScheduledTrips ใน clock.ts ให้อิงทั้งเวลาต้นทาง (origId) และปลายทาง (destId) จาก stationTimes ของ TTS เพื่อแก้ปัญหารถไฟค้างที่สถานีหลัง Duplicate สาย',
+      'ปรับ TimetableModal ให้แสดงเวลาออก–ถึงและระยะเวลารวมที่อิงจากเวลาล่าสุดใน TTS เสมอ',
+    ],
+    notesEn: [
+      'Synced origin departure and destination arrival edits in VehicleTtsModal directly to customTrip.departTime and arriveTime',
+      'Updated getActiveScheduledTrips in clock.ts to respect both origin and destination stationTimes overrides so duplicated trains run immediately on edited TTS times',
+      'Updated TimetableModal trip rows to display effective TTS-synced departure, arrival, and duration',
+    ],
+  },
   {
     patch: 'PATCH 50O',
     version: 'v0.50.14',
