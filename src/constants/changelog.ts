@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.26';
-export const CURRENT_PATCH = 'PATCH 50AA';
+export const APP_VERSION = 'v0.50.27';
+export const CURRENT_PATCH = 'PATCH 50AB';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50AB',
+    version: 'v0.50.27',
+    titleTh: 'โหมดจัดผังเอง จัดเรียงอัตโนมัติ (0°/45°/90°) และส่งออก SVG / PNG ความละเอียดสูง (Schematic Map เฟส 3)',
+    titleEn: 'Manual schematic layout editor, 0°/45°/90° octilinear auto-align, and SVG/PNG poster export',
+    notesTh: [
+      'เพิ่ม schematicCoord แยกจากพิกัด GPS จริง เพื่อจัดตำแหน่งสถานีในแผนผังได้อย่างอิสระโดยไม่กระทบแผนที่จริง',
+      'เพิ่มแถบเครื่องมือในหน้าแผนผัง: ปุ่ม "จัดผังเอง" (ลากวางสถานี), "จัดเรียง 0°/45°/90°" (Snap เส้นเป็นมุมฉาก/45 องศาอัตโนมัติ), "รีเซ็ตผัง" และปุ่มส่งออกไฟล์ SVG และ PNG ความละเอียดสูง (2×)',
+    ],
+    notesEn: [
+      'Added schematicCoord on Station (separate from GPS coordinates) so schematic positioning never alters real map locations',
+      'Added floating toolbar in SchematicMap: Edit Layout (drag nodes), Auto-Align (0°/45°/90° octilinear grid), Reset Layout, Export SVG, and high-res 2× PNG poster export',
+    ],
+  },
   {
     patch: 'PATCH 50AA',
     version: 'v0.50.26',

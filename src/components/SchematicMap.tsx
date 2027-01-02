@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import {
+  Download,
+  ImageDown,
+  Maximize2,
+  Minus,
+  Move,
+  Plus,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import {
   getLineStationIds,
   isLineShown,
@@ -75,9 +84,17 @@ export function SchematicMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const draggingPanRef = useRef<{ startX: number; startY: number; ox: number; oy: number } | null>(null);
+  const draggingNodeRef = useRef<{
+    stationId: string;
+    startClientX: number;
+    startClientY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
 
   const [pan, setPan] = useState<Point2D>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
+  const [editLayout, setEditLayout] = useState(false);
 
   const theme = useTransitStore((s) => s.theme);
   const language = useTransitStore((s) => s.language);
@@ -90,6 +107,7 @@ export function SchematicMap() {
   const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
+  const updateStation = useTransitStore((s) => s.updateStation);
   const followedVehicleKey = useFollowStore((s) => s.followedVehicleKey);
 
   const visibleLines = useMemo(
@@ -98,6 +116,7 @@ export function SchematicMap() {
   );
 
   // Project station coordinates into clean normalized schematic canvas space
+  // Honors manual schematicCoord overrides when set (independent of GPS coordinates)
   const { nodePos, activeStationIds, hasData } = useMemo(() => {
     const usedIds = new Set<string>();
     visibleLines.forEach((line) => {
@@ -139,6 +158,11 @@ export function SchematicMap() {
 
     const posMap = new Map<string, Point2D>();
     ids.forEach((id) => {
+      const sc = stations[id].schematicCoord;
+      if (sc && Number.isFinite(sc[0]) && Number.isFinite(sc[1])) {
+        posMap.set(id, { x: sc[0], y: sc[1] });
+        return;
+      }
       const [lng, lat] = stations[id].coordinates;
       const x = offsetX + (lng - minLng) * scale;
       const y = offsetY + (maxLat - lat) * scale;
@@ -395,6 +419,150 @@ export function SchematicMap() {
     setZoom(1);
   };
 
+  // Convert screen pixel delta into SVG world coordinate delta
+  const screenToWorldScale = () => {
+    const svg = svgRef.current;
+    if (!svg) return 1;
+    const rect = svg.getBoundingClientRect();
+    const fitScale = Math.min(rect.width / WORLD_W, rect.height / WORLD_H) || 1;
+    return 1 / (fitScale * zoom);
+  };
+
+  // Snap visible stations onto a clean 0° / 45° / 90° octilinear schematic layout
+  const handleAutoAlignOctilinear = () => {
+    if (activeStationIds.length === 0) return;
+    const GRID = 28;
+    const snap = (v: number) => Math.round(v / GRID) * GRID;
+    const working = new Map<string, Point2D>();
+    activeStationIds.forEach((id) => {
+      const p = nodePos.get(id);
+      if (p) working.set(id, { x: p.x, y: p.y });
+    });
+
+    const edges: Array<[string, string]> = [];
+    const seenEdges = new Set<string>();
+    visibleLines.forEach((line) => {
+      line.segments.forEach((seg) => {
+        if (seg.fromStationId === seg.toStationId) return;
+        if (!working.has(seg.fromStationId) || !working.has(seg.toStationId)) return;
+        const ek = getStationPairKey(seg.fromStationId, seg.toStationId);
+        if (seenEdges.has(ek)) return;
+        seenEdges.add(ek);
+        edges.push([seg.fromStationId, seg.toStationId]);
+      });
+    });
+
+    // Gentle iterative projection toward nearest 45° multiple
+    for (let iter = 0; iter < 6; iter++) {
+      const acc = new Map<string, { dx: number; dy: number; n: number }>();
+      edges.forEach(([aId, bId]) => {
+        const a = working.get(aId)!;
+        const b = working.get(bId)!;
+        const vx = b.x - a.x;
+        const vy = b.y - a.y;
+        const len = Math.max(42, Math.hypot(vx, vy));
+        const angle = Math.atan2(vy, vx);
+        const octAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+        const tx = Math.cos(octAngle) * len;
+        const ty = Math.sin(octAngle) * len;
+        const cx = (a.x + b.x) / 2;
+        const cy = (a.y + b.y) / 2;
+        const targetA = { x: cx - tx / 2, y: cy - ty / 2 };
+        const targetB = { x: cx + tx / 2, y: cy + ty / 2 };
+        const curA = acc.get(aId) ?? { dx: 0, dy: 0, n: 0 };
+        curA.dx += targetA.x - a.x;
+        curA.dy += targetA.y - a.y;
+        curA.n += 1;
+        acc.set(aId, curA);
+        const curB = acc.get(bId) ?? { dx: 0, dy: 0, n: 0 };
+        curB.dx += targetB.x - b.x;
+        curB.dy += targetB.y - b.y;
+        curB.n += 1;
+        acc.set(bId, curB);
+      });
+      acc.forEach((v, id) => {
+        const cur = working.get(id)!;
+        working.set(id, {
+          x: cur.x + (v.dx / v.n) * 0.48,
+          y: cur.y + (v.dy / v.n) * 0.48,
+        });
+      });
+    }
+
+    working.forEach((p, id) => {
+      updateStation(id, {
+        schematicCoord: [
+          Math.max(40, Math.min(WORLD_W - 40, snap(p.x))),
+          Math.max(40, Math.min(WORLD_H - 40, snap(p.y))),
+        ],
+      });
+    });
+  };
+
+  const handleResetLayout = () => {
+    activeStationIds.forEach((id) => {
+      if (stations[id]?.schematicCoord) {
+        updateStation(id, { schematicCoord: undefined });
+      }
+    });
+  };
+
+  const serializeCleanSvg = () => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(WORLD_W));
+    clone.setAttribute('height', String(WORLD_H));
+    // Prepend solid background rect so exported SVG/PNG matches active theme
+    const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bgRect.setAttribute('width', String(WORLD_W));
+    bgRect.setAttribute('height', String(WORLD_H));
+    bgRect.setAttribute('fill', isDark ? '#090f1d' : '#f8fafc');
+    clone.insertBefore(bgRect, clone.firstChild);
+    return new XMLSerializer().serializeToString(clone);
+  };
+
+  const handleExportSvg = () => {
+    const xml = serializeCleanSvg();
+    if (!xml) return;
+    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'metropolux-schematic.svg';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportPng = () => {
+    const xml = serializeCleanSvg();
+    if (!xml) return;
+    const scale = 2;
+    const img = new Image();
+    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = WORLD_W * scale;
+      canvas.height = WORLD_H * scale;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = isDark ? '#090f1d' : '#f8fafc';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = 'metropolux-schematic.png';
+        a.click();
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
+  };
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -413,6 +581,7 @@ export function SchematicMap() {
   const labelPrimary = isDark ? '#f8fafc' : '#0f172a';
   const labelSecondary = isDark ? '#94a3b8' : '#475569';
   const labelHalo = isDark ? '#090f1d' : '#f8fafc';
+  const hasCustomLayout = activeStationIds.some((id) => Boolean(stations[id]?.schematicCoord));
 
   return (
     <div
@@ -425,10 +594,17 @@ export function SchematicMap() {
         overflow: 'hidden',
         userSelect: 'none',
         touchAction: 'none',
-        cursor: draggingPanRef.current ? 'grabbing' : 'grab',
+        cursor: draggingNodeRef.current
+          ? 'move'
+          : draggingPanRef.current
+            ? 'grabbing'
+            : editLayout
+              ? 'default'
+              : 'grab',
       }}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest?.('[data-schematic-ui]')) return;
+        if ((e.target as HTMLElement).closest?.('[data-schematic-node]')) return;
         draggingPanRef.current = {
           startX: e.clientX,
           startY: e.clientY,
@@ -437,14 +613,24 @@ export function SchematicMap() {
         };
       }}
       onPointerMove={(e) => {
+        const nd = draggingNodeRef.current;
+        if (nd) {
+          const factor = screenToWorldScale();
+          const nx = Math.max(30, Math.min(WORLD_W - 30, nd.origX + (e.clientX - nd.startClientX) * factor));
+          const ny = Math.max(30, Math.min(WORLD_H - 30, nd.origY + (e.clientY - nd.startClientY) * factor));
+          updateStation(nd.stationId, { schematicCoord: [nx, ny] });
+          return;
+        }
         const d = draggingPanRef.current;
         if (!d) return;
         setPan({ x: d.ox + (e.clientX - d.startX), y: d.oy + (e.clientY - d.startY) });
       }}
       onPointerUp={() => {
+        draggingNodeRef.current = null;
         draggingPanRef.current = null;
       }}
       onPointerLeave={() => {
+        draggingNodeRef.current = null;
         draggingPanRef.current = null;
       }}
     >
@@ -516,11 +702,23 @@ export function SchematicMap() {
             return (
               <g
                 key={sid}
+                data-schematic-node
                 transform={`translate(${pos.x}, ${pos.y})`}
-                style={{ cursor: 'pointer' }}
+                style={{ cursor: editLayout ? 'move' : 'pointer' }}
+                onPointerDown={(e) => {
+                  if (!editLayout) return;
+                  e.stopPropagation();
+                  draggingNodeRef.current = {
+                    stationId: sid,
+                    startClientX: e.clientX,
+                    startClientY: e.clientY,
+                    origX: pos.x,
+                    origY: pos.y,
+                  };
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSelectedStationId(sid);
+                  if (!editLayout) setSelectedStationId(sid);
                 }}
               >
                 {isSelected && (
@@ -662,6 +860,101 @@ export function SchematicMap() {
             : 'No visible lines yet (create a line or enable a DLC)'}
         </div>
       )}
+
+      {/* Floating Schematic Layout & Export Toolbar */}
+      <div
+        data-schematic-ui
+        style={{
+          position: 'absolute',
+          top: 14,
+          left: 14,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 6,
+          padding: 5,
+          borderRadius: 12,
+          background: isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.9)',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid var(--border)',
+          boxShadow: 'var(--shadow-sm)',
+          zIndex: 15,
+        }}
+      >
+        <button
+          type="button"
+          className={`mp-icon-btn ${editLayout ? 'is-on' : ''}`}
+          style={{ width: 'auto', height: 30, paddingInline: 9, gap: 5, fontSize: 12, fontWeight: 600 }}
+          onClick={() => setEditLayout((v) => !v)}
+          title={
+            language === 'th'
+              ? 'เปิดโหมดลากจัดตำแหน่งสถานีเอง (ไม่กระทบพิกัด GPS จริง)'
+              : 'Toggle manual node dragging (keeps GPS coordinates unchanged)'
+          }
+        >
+          <Move size={13} />
+          <span>{language === 'th' ? 'จัดผังเอง' : 'Edit Layout'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="mp-icon-btn"
+          style={{ width: 'auto', height: 30, paddingInline: 9, gap: 5, fontSize: 12, fontWeight: 600 }}
+          onClick={handleAutoAlignOctilinear}
+          disabled={!hasData}
+          title={
+            language === 'th'
+              ? 'จัดเรียงเส้นอัตโนมัติตามมุม 0° / 45° / 90°'
+              : 'Auto-align stations onto a 0°/45°/90° octilinear grid'
+          }
+        >
+          <Sparkles size={13} />
+          <span>{language === 'th' ? 'จัดเรียง 0°/45°/90°' : 'Auto 0°/45°/90°'}</span>
+        </button>
+
+        {hasCustomLayout && (
+          <button
+            type="button"
+            className="mp-icon-btn"
+            style={{ width: 'auto', height: 30, paddingInline: 9, gap: 5, fontSize: 12, fontWeight: 600 }}
+            onClick={handleResetLayout}
+            title={
+              language === 'th'
+                ? 'ล้างตำแหน่งที่จัดเอง กลับไปอิงพิกัด GPS'
+                : 'Reset manual schematic positions back to GPS projection'
+            }
+          >
+            <RotateCcw size={13} />
+            <span>{language === 'th' ? 'รีเซ็ตผัง' : 'Reset'}</span>
+          </button>
+        )}
+
+        <div style={{ width: 1, height: 18, background: 'var(--border)', marginInline: 2 }} />
+
+        <button
+          type="button"
+          className="mp-icon-btn"
+          style={{ width: 'auto', height: 30, paddingInline: 9, gap: 5, fontSize: 12, fontWeight: 600 }}
+          onClick={handleExportSvg}
+          disabled={!hasData}
+          title={language === 'th' ? 'ส่งออกไฟล์เวกเตอร์ SVG' : 'Export vector SVG'}
+        >
+          <Download size={13} />
+          <span>SVG</span>
+        </button>
+
+        <button
+          type="button"
+          className="mp-icon-btn"
+          style={{ width: 'auto', height: 30, paddingInline: 9, gap: 5, fontSize: 12, fontWeight: 600 }}
+          onClick={handleExportPng}
+          disabled={!hasData}
+          title={language === 'th' ? 'ส่งออกโปสเตอร์ PNG ความละเอียดสูง (2×)' : 'Export high-res 2× PNG poster'}
+        >
+          <ImageDown size={13} />
+          <span>PNG</span>
+        </button>
+      </div>
 
       {/* Floating Schematic Zoom Controls */}
       <div

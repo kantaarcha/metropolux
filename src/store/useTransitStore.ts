@@ -264,6 +264,7 @@ interface TransitState {
         | 'customBannerLabel'
         | 'customPlatforms'
         | 'boardHiddenLineIds'
+        | 'schematicCoord'
       >
     >
   ) => void;
