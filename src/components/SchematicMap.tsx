@@ -5,11 +5,27 @@ import {
   isLineShown,
   useTransitStore,
 } from '../store/useTransitStore';
+import { useFollowStore, type FollowedVehicleSnapshot } from '../store/useFollowStore';
+import {
+  getActiveLineSpan,
+  getActiveScheduledTrips,
+} from '../utils/clock';
 import type { TransitLine } from '../types/transit';
 
 interface Point2D {
   x: number;
   y: number;
+}
+
+interface SchematicVehicle {
+  key: string;
+  line: TransitLine;
+  x: number;
+  y: number;
+  angleDeg: number;
+  goingForward: boolean;
+  label: string;
+  snapshot: FollowedVehicleSnapshot;
 }
 
 const WORLD_W = 1400;
@@ -18,6 +34,41 @@ const PAD = 110;
 
 function getStationPairKey(a: string, b: string): string {
   return a < b ? `${a}__${b}` : `${b}__${a}`;
+}
+
+function samplePointOnPolyline(
+  pts: Point2D[],
+  u: number
+): { x: number; y: number; angleDeg: number } {
+  if (pts.length === 0) return { x: 0, y: 0, angleDeg: 0 };
+  if (pts.length === 1) return { x: pts[0].x, y: pts[0].y, angleDeg: 0 };
+  const clamped = Math.max(0, Math.min(1, u));
+  const segLens: number[] = [];
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segLens.push(l);
+    total += l;
+  }
+  if (total <= 1e-6) return { x: pts[0].x, y: pts[0].y, angleDeg: 0 };
+  const target = clamped * total;
+  let acc = 0;
+  for (let i = 0; i < segLens.length; i++) {
+    const l = segLens[i];
+    if (acc + l >= target || i === segLens.length - 1) {
+      const localT = l > 1e-6 ? Math.max(0, Math.min(1, (target - acc) / l)) : 0;
+      const a = pts[i];
+      const b = pts[i + 1];
+      return {
+        x: a.x + (b.x - a.x) * localT,
+        y: a.y + (b.y - a.y) * localT,
+        angleDeg: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
+      };
+    }
+    acc += l;
+  }
+  const last = pts[pts.length - 1];
+  return { x: last.x, y: last.y, angleDeg: 0 };
 }
 
 export function SchematicMap() {
@@ -35,8 +86,11 @@ export function SchematicMap() {
   const modeFilters = useTransitStore((s) => s.modeFilters);
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const selectedStationIds = useTransitStore((s) => s.selectedStationIds);
+  const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  const dayOfWeek = useTransitStore((s) => s.dayOfWeek);
   const setSelectedStationId = useTransitStore((s) => s.setSelectedStationId);
   const setActiveLineId = useTransitStore((s) => s.setActiveLineId);
+  const followedVehicleKey = useFollowStore((s) => s.followedVehicleKey);
 
   const visibleLines = useMemo(
     () => Object.values(lines).filter((l) => isLineShown(l, modeFilters)),
@@ -98,8 +152,8 @@ export function SchematicMap() {
     };
   }, [visibleLines, stations]);
 
-  // Deduplicate overlapping train segments by (station pair, system) for clean corridor drawing
-  const renderSegments = useMemo(() => {
+  // Shared lane map for parallel line offsets
+  const { renderSegments, pairLanes } = useMemo(() => {
     const out: Array<{
       key: string;
       line: TransitLine;
@@ -138,16 +192,16 @@ export function SchematicMap() {
       line.mode === 'train'
         ? `train:${(line.system || '__default__').trim().toLowerCase()}`
         : `line:${line.id}`;
-    const pairLanes = new Map<string, string[]>();
+    const lanes = new Map<string, string[]>();
     visibleLines.forEach((line) => {
       const lk = laneKeyForLine(line);
       line.segments.forEach((seg) => {
         if (seg.fromStationId === seg.toStationId) return;
         const pk = getStationPairKey(seg.fromStationId, seg.toStationId);
-        let list = pairLanes.get(pk);
+        let list = lanes.get(pk);
         if (!list) {
           list = [];
-          pairLanes.set(pk, list);
+          lanes.set(pk, list);
         }
         if (!list.includes(lk)) list.push(lk);
       });
@@ -174,7 +228,7 @@ export function SchematicMap() {
 
         let p1 = { ...rawP1 };
         let p2 = { ...rawP2 };
-        const sharing = pairLanes.get(pk);
+        const sharing = lanes.get(pk);
         if (sharing && sharing.length > 1) {
           const slot = sharing.indexOf(lk);
           const offset = (slot - (sharing.length - 1) / 2) * 7.5;
@@ -207,8 +261,133 @@ export function SchematicMap() {
       });
     });
 
-    return out;
+    return { renderSegments: out, pairLanes: lanes };
   }, [visibleLines, nodePos, activeLineId, stations]);
+
+  // Real-time moving vehicles synced with clockMinutes & dayOfWeek
+  const vehicles = useMemo<SchematicVehicle[]>(() => {
+    const out: SchematicVehicle[] = [];
+    const laneKeyForLine = (line: TransitLine) =>
+      line.mode === 'train'
+        ? `train:${(line.system || '__default__').trim().toLowerCase()}`
+        : `line:${line.id}`;
+
+    visibleLines.forEach((line) => {
+      const orderedIds = getLineStationIds(line).filter((id) => Boolean(stations[id]));
+      if (orderedIds.length < 2) return;
+      const pts = orderedIds
+        .map((id) => nodePos.get(id))
+        .filter((p): p is Point2D => Boolean(p));
+      if (pts.length < 2) return;
+
+      const lk = laneKeyForLine(line);
+      const getLaneOffset = (fromIdx: number, toIdx: number) => {
+        const a = orderedIds[fromIdx];
+        const b = orderedIds[toIdx];
+        if (!a || !b) return 0;
+        const pk = getStationPairKey(a, b);
+        const sharing = pairLanes.get(pk);
+        if (!sharing || sharing.length <= 1) return 0;
+        const slot = sharing.indexOf(lk);
+        return slot >= 0 ? (slot - (sharing.length - 1) / 2) * 7.5 : 0;
+      };
+
+      const placeVehicle = (
+        key: string,
+        u: number,
+        goingForward: boolean,
+        label: string,
+        startIdx: number,
+        endIdx: number,
+        extra?: Partial<FollowedVehicleSnapshot>
+      ) => {
+        const clampedU = Math.max(0, Math.min(1, u));
+        const sampled = samplePointOnPolyline(pts, clampedU);
+        const approxIdx = Math.min(
+          orderedIds.length - 2,
+          Math.max(0, Math.floor(clampedU * (orderedIds.length - 1)))
+        );
+        const laneOff = getLaneOffset(approxIdx, approxIdx + 1);
+        const rad = (sampled.angleDeg * Math.PI) / 180;
+        const nx = -Math.sin(rad);
+        const ny = Math.cos(rad);
+        const headingAngle = goingForward ? sampled.angleDeg : sampled.angleDeg + 180;
+        const refSt = stations[orderedIds[Math.round(clampedU * (orderedIds.length - 1))]];
+
+        out.push({
+          key,
+          line,
+          x: sampled.x + nx * laneOff,
+          y: sampled.y + ny * laneOff,
+          angleDeg: headingAngle,
+          goingForward,
+          label,
+          snapshot: {
+            key,
+            lineId: line.id,
+            mode: line.mode,
+            goingForward,
+            u: clampedU,
+            startIdx,
+            endIdx,
+            coord: refSt ? refSt.coordinates : [100.5, 13.75],
+            ...extra,
+          },
+        });
+      };
+
+      // Timetable-driven trips (trains & custom scheduled lines)
+      if (line.customTrips && line.customTrips.length > 0) {
+        const activeTrips = getActiveScheduledTrips(line, clockMinutes, dayOfWeek);
+        activeTrips.forEach((tr) => {
+          const key = `${line.id}__trip_${tr.tripId}`;
+          const tag = tr.label || line.routeNumber || line.code || '';
+          placeVehicle(key, tr.u, tr.goingForward, tag, 0, orderedIds.length - 1, {
+            tripId: tr.tripId,
+            tripLabel: tr.label,
+            serviceTier: tr.serviceTier,
+            delayMinutes: tr.delayMinutes,
+            departTime: tr.departTime,
+            arriveTime: tr.arriveTime,
+          });
+        });
+        return;
+      }
+
+      // Metro / headway simulation
+      const span = getActiveLineSpan(line, stations, clockMinutes);
+      if (!span.canOperate) return;
+      const count = Math.max(1, Math.min(20, Math.round(line.vehicleCount ?? 2)));
+      const oneWayMin = Math.max(8, (span.endIdx - span.startIdx) * 2.5);
+      const cycleMin = oneWayMin * 2;
+      const normClock = ((clockMinutes % 1440) + 1440) % 1440;
+      const subPts = pts.slice(span.startIdx, span.endIdx + 1);
+      if (subPts.length < 2) return;
+
+      for (let i = 0; i < count; i++) {
+        const offset = (i / count) * cycleMin;
+        const posInCycle = (normClock + offset) % cycleMin;
+        const goingForward = posInCycle < oneWayMin;
+        const spanU = goingForward
+          ? posInCycle / oneWayMin
+          : 1 - (posInCycle - oneWayMin) / oneWayMin;
+        const globalU =
+          (span.startIdx + spanU * (span.endIdx - span.startIdx)) /
+          Math.max(1, orderedIds.length - 1);
+        const key = `${line.id}__sim_${i}`;
+        placeVehicle(
+          key,
+          globalU,
+          goingForward,
+          line.code || line.routeNumber || '',
+          span.startIdx,
+          span.endIdx
+        );
+      }
+    });
+
+    return out;
+  }, [visibleLines, stations, nodePos, pairLanes, clockMinutes, dayOfWeek]);
 
   // Reset view when data toggles
   const resetView = () => {
@@ -326,8 +505,10 @@ export function SchematicMap() {
             if (stopping.length === 0) return null;
 
             const isSelected = selectedStationIds.includes(sid);
-            const isTrainOnly = stopping.every((l) => l.mode === 'train');
-            const isHub = stopping.length >= 2 && !isTrainOnly;
+            const nonTrainStopping = stopping.filter((l) => l.mode !== 'train');
+            const isTrainOnly = nonTrainStopping.length === 0;
+            const isHub = nonTrainStopping.length >= 2;
+            const overflowCount = nonTrainStopping.length > 3 ? nonTrainStopping.length - 3 : 0;
             const mainColor = stopping[0]?.color ?? '#2563eb';
             const thName = st.nameTh || st.nameEn || st.code;
             const enName = st.nameEn && st.nameEn !== st.nameTh ? st.nameEn : '';
@@ -357,6 +538,31 @@ export function SchematicMap() {
                   stroke={isHub ? (isDark ? '#f8fafc' : '#0f172a') : mainColor}
                   strokeWidth={isHub ? 3.2 : 2.6}
                 />
+                {overflowCount > 0 && (
+                  <g transform="translate(12, 8)">
+                    <rect
+                      x={0}
+                      y={-7}
+                      width={22}
+                      height={14}
+                      rx={7}
+                      fill={isDark ? '#1e293b' : '#0f172a'}
+                      stroke={isDark ? '#475569' : '#ffffff'}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={11}
+                      y={3.2}
+                      textAnchor="middle"
+                      fontSize={8.5}
+                      fontWeight={700}
+                      fill="#ffffff"
+                      style={{ fontVariantNumeric: 'tabular-nums' }}
+                    >
+                      +{overflowCount}
+                    </text>
+                  </g>
+                )}
                 <text
                   y={isHub ? -14 : -11}
                   textAnchor="middle"
@@ -370,6 +576,68 @@ export function SchematicMap() {
                 >
                   {(language === 'th' ? thName : enName || thName).replace(/\|/g, ' ')}
                 </text>
+              </g>
+            );
+          })}
+
+          {/* Real-Time Moving Vehicles */}
+          {vehicles.map((v) => {
+            const isFollowed = followedVehicleKey === v.key;
+            const isTrain = v.line.mode === 'train';
+            const pillW = isTrain ? 22 : 16;
+            const pillH = isTrain ? 10 : 8.5;
+            return (
+              <g
+                key={v.key}
+                transform={`translate(${v.x}, ${v.y})`}
+                style={{ cursor: 'pointer' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  useFollowStore.getState().followVehicle(v.key);
+                  useFollowStore.getState().updateSnapshot(v.snapshot);
+                }}
+              >
+                {isFollowed && (
+                  <circle
+                    r={isTrain ? 15 : 12}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth={2.4}
+                    opacity={0.95}
+                  />
+                )}
+                <g transform={`rotate(${v.angleDeg})`}>
+                  <rect
+                    x={-pillW / 2}
+                    y={-pillH / 2}
+                    width={pillW}
+                    height={pillH}
+                    rx={pillH / 2}
+                    fill={v.line.color}
+                    stroke="#ffffff"
+                    strokeWidth={1.8}
+                  />
+                  {/* Directional nose chevron */}
+                  <polygon
+                    points={`${pillW / 2 - 4},${-2.5} ${pillW / 2 - 1},0 ${pillW / 2 - 4},2.5`}
+                    fill="#ffffff"
+                  />
+                </g>
+                {v.label && (
+                  <text
+                    y={pillH / 2 + 10}
+                    textAnchor="middle"
+                    fontSize={8.5}
+                    fontWeight={700}
+                    fill={isDark ? '#f8fafc' : '#0f172a'}
+                    stroke={labelHalo}
+                    strokeWidth={3}
+                    paintOrder="stroke fill"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
+                  >
+                    {v.label}
+                  </text>
+                )}
               </g>
             );
           })}

@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.25';
-export const CURRENT_PATCH = 'PATCH 50Z';
+export const APP_VERSION = 'v0.50.26';
+export const CURRENT_PATCH = 'PATCH 50AA';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50AA',
+    version: 'v0.50.26',
+    titleTh: 'ขบวนรถเคลื่อนที่แบบเรียลไทม์บนแผนผัง (Schematic Map เฟส 2) และป้าย +N สำหรับสถานีเชื่อมเกิน 3 สาย',
+    titleEn: 'Real-time moving vehicles on Schematic Map (Phase 2) & +N hub badges',
+    notesTh: [
+      'แสดงขบวนรถไฟและรถไฟฟ้าวิ่งจริงแบบเรียลไทม์บนแผนผัง (SchematicMap) ซิงก์ตามเวลาจำลอง วันในสัปดาห์ และตารางเดินรถ customTrips / ความถี่ headway',
+      'คลิกขบวนรถบนแผนผังเพื่อเปิดการ์ดติดตามคันรถ (VehicleFollowCard) และดู TTS ได้ทันที พร้อมแสดงป้าย +N ข้างสถานีเชื่อมที่มีสายรถไฟฟ้าเกิน 3 สาย',
+    ],
+    notesEn: [
+      'Rendered live moving trains and metros gliding along schematic lines, synced with clockMinutes, dayOfWeek, customTrips, and headway profiles',
+      'Clicking any vehicle opens VehicleFollowCard / TTS immediately; added crisp +N pill badges for hubs with more than 3 non-train lines',
+    ],
+  },
   {
     patch: 'PATCH 50Z',
     version: 'v0.50.25',
