@@ -1456,7 +1456,6 @@ export function TransitMap() {
     let cacheDay = -1;
     let cacheSeed = -1;
     let cacheSimEnabled = false;
-    let lastVehPushTs = 0;
     let lastPushClock = -1;
     let lastPushZoom = -1;
     let lastPushDay = -1;
@@ -1532,15 +1531,12 @@ export function TransitMap() {
         Boolean(followStatePre.pendingNearest) ||
         Math.abs(smoothClockMin - lastPushClock) > 0.0005 ||
         Math.abs(curZoom - lastPushZoom) > 0.08;
-      // Keep 60fps while following a vehicle; cap normal GeoJSON uploads at ~30fps to cut GPU/worker lag
-      const minIntervalMs = followStatePre.followedVehicleKey ? 16 : 33;
+      // PATCH 50AD: Keep full 60fps smoothness when playing or when inputs change;
+      // skip GeoJSON uploads ONLY when paused and nothing moved.
       const shouldPushVehicles =
-        Boolean(map && map.getStyle()) &&
-        (inputsChanged || state.isPlaying) &&
-        (geomDirty || Boolean(followStatePre.pendingNearest) || now - lastVehPushTs >= minIntervalMs);
+        Boolean(map && map.getStyle()) && (inputsChanged || state.isPlaying);
 
       if (shouldPushVehicles && map) {
-        lastVehPushTs = now;
         lastPushClock = smoothClockMin;
         lastPushZoom = curZoom;
         lastPushDay = state.dayOfWeek;

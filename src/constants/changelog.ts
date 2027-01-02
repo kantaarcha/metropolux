@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.28';
-export const CURRENT_PATCH = 'PATCH 50AC';
+export const APP_VERSION = 'v0.50.29';
+export const CURRENT_PATCH = 'PATCH 50AD';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50AD',
+    version: 'v0.50.29',
+    titleTh: 'ปลดล็อกขบวนรถกลับสู่ความลื่นระดับ 60 FPS เต็มรูปแบบ (คงการแก้ lag ทั้งหมดไว้)',
+    titleEn: 'Restore full 60 FPS vehicle animation while keeping all performance caches',
+    notesTh: [
+      'นำตัวจำกัด 33ms (~30 FPS) ออกจากการอัปเดตตำแหน่งขบวนรถใน TransitMap ทำให้รถไฟฟ้าและรถไฟวิ่งลื่นเนียนตาที่ 60 FPS เต็มเหมือนเดิม',
+      'ยังคงตัวแก้คอขวดจริงไว้ครบทั้งหมด: stationOpenSig, lineGeomCache, trainTripCache, ดัชนี passingByStation แบบ O(L+S) และการข้ามการอัปโหลดเมื่อกด Pause และข้อมูลไม่เปลี่ยน',
+    ],
+    notesEn: [
+      'Removed the 33ms (~30 FPS) throttle on vehicle GeoJSON updates in TransitMap so trains and metros animate smoothly at full 60 FPS again',
+      'Kept all zero-cost lag fixes active: stationOpenSig, hot lineGeomCache, trainTripCache, O(L+S) passingByStation index, and idle skip while paused',
+    ],
+  },
   {
     patch: 'PATCH 50AC',
     version: 'v0.50.28',
