@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.24';
-export const CURRENT_PATCH = 'PATCH 50Y';
+export const APP_VERSION = 'v0.50.25';
+export const CURRENT_PATCH = 'PATCH 50Z';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,20 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50Z',
+    version: 'v0.50.25',
+    titleTh: 'เพิ่มโหมดแผนผังรถไฟฟ้า (Schematic Map เฟส 1) และให้สถานีกลางสายรถไฟเป็นผ่านไม่จอดโดยอัตโนมัติ',
+    titleEn: 'Add Schematic Metro Map View (Phase 1) & default intermediate train stations to pass-through',
+    notesTh: [
+      'เมื่อเพิ่มหรือเชื่อมต่อสถานีเข้าไปกลางช่วงของสายรถไฟ (mode === "train") ระบบจะตั้งเป็นสถานีผ่านไม่จอด (skippedStationIds) โดยอัตโนมัติ ส่วนสายรถไฟฟ้าและสถานีต้น/ปลายทางยังคงจอดตามเดิม',
+      'เพิ่มมุมมองแผนผัง (SchematicMap) แบบ SVG ที่เบาและคมชัด สลับระหว่าง "แผนที่จริง" ↔ "แผนผัง" ได้จาก TopBar และ FullscreenToolbar รองรับธีมสว่าง/มืด ตัวกรอง DLC การยุบเส้นทางรถไฟที่ซ้ำ และ Pan/Zoom',
+    ],
+    notesEn: [
+      'Inserting or attaching an intermediate station on a train line now defaults it to pass-through (skippedStationIds), while metro lines and new terminus stations remain stopping',
+      'Added lightweight SVG SchematicMap view toggled via TopBar and FullscreenToolbar, synced with theme, DLC modeFilters, train corridor deduplication, and pan/zoom controls',
+    ],
+  },
   {
     patch: 'PATCH 50Y',
     version: 'v0.50.24',

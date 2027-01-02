@@ -1619,6 +1619,17 @@ export const useTransitStore = create<TransitState>()(
             );
         if (nextSegments === activeLine.segments) return;
 
+        const nextIds = getLineStationIds({ ...activeLine, segments: nextSegments });
+        const insertedIdx = nextIds.indexOf(stationId);
+        const isTrainMidInsert =
+          !alreadyInLine &&
+          activeLine.mode === 'train' &&
+          insertedIdx > 0 &&
+          insertedIdx < nextIds.length - 1;
+        const nextSkipped = isTrainMidInsert
+          ? Array.from(new Set([...(activeLine.skippedStationIds ?? []), stationId]))
+          : activeLine.skippedStationIds;
+
         set((s) => {
           if (s.soundEnabled) sfx.interchange();
           const curSt = s.stations[stationId];
@@ -1636,6 +1647,7 @@ export const useTransitStore = create<TransitState>()(
               [activeLine.id]: {
                 ...activeLine,
                 segments: nextSegments,
+                skippedStationIds: nextSkipped,
               },
             },
             selectedStationId: stationId,
@@ -1834,6 +1846,15 @@ export const useTransitStore = create<TransitState>()(
             s.stations,
             s.defaultGrade
           );
+          const nextIds = getLineStationIds({ ...line, segments: nextSegments });
+          const insertedIdx = nextIds.indexOf(stationId);
+          const isTrainMidInsert =
+            line.mode === 'train' &&
+            insertedIdx > 0 &&
+            insertedIdx < nextIds.length - 1;
+          const nextSkipped = isTrainMidInsert
+            ? Array.from(new Set([...(line.skippedStationIds ?? []), stationId]))
+            : line.skippedStationIds;
           if (s.soundEnabled) sfx.interchange();
           return {
             past: pushPast(s.past, s.stations, s.lines),
@@ -1846,7 +1867,7 @@ export const useTransitStore = create<TransitState>()(
               : s.stations,
             lines: {
               ...s.lines,
-              [lineId]: { ...line, segments: nextSegments },
+              [lineId]: { ...line, segments: nextSegments, skippedStationIds: nextSkipped },
             },
           };
         });

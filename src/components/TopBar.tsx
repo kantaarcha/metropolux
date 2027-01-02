@@ -8,8 +8,10 @@ import {
   GitBranch,
   ImageDown,
   Layers,
+  Map as MapIcon,
   Maximize2,
   MousePointer2,
+  Network,
   Package,
   PanelRight,
   Pause,
@@ -39,12 +41,16 @@ export function TopBar({
   onOpenCloudSync,
   onOpenLanding,
   cloudSyncStatus = 'idle',
+  schematicView = false,
+  onToggleSchematic,
 }: {
   onEnterFullscreen?: () => void;
   onOpenSearch?: () => void;
   onOpenCloudSync?: () => void;
   onOpenLanding?: () => void;
   cloudSyncStatus?: CloudSyncState;
+  schematicView?: boolean;
+  onToggleSchematic?: () => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -197,6 +203,41 @@ export function TopBar({
             <option value="satellite">{t.tools.satelliteMode}</option>
           </select>
         </div>
+
+        {onToggleSchematic && (
+          <button
+            type="button"
+            className={`mp-icon-btn ${schematicView ? 'is-on' : ''}`}
+            onClick={onToggleSchematic}
+            title={
+              language === 'th'
+                ? schematicView
+                  ? 'สลับกลับเป็นแผนที่จริง'
+                  : 'สลับเป็นแผนผังรถไฟฟ้า (Schematic)'
+                : schematicView
+                  ? 'Switch to real map'
+                  : 'Switch to schematic metro map'
+            }
+            style={{
+              width: 'auto',
+              paddingInline: 8,
+              gap: 5,
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            {schematicView ? <MapIcon size={13} /> : <Network size={13} />}
+            <span className="mp-hide-md">
+              {language === 'th'
+                ? schematicView
+                  ? 'แผนที่จริง'
+                  : 'แผนผัง'
+                : schematicView
+                  ? 'Map'
+                  : 'Diagram'}
+            </span>
+          </button>
+        )}
 
         <div className="mp-tb-divider mp-hide-sm" />
 
