@@ -2,10 +2,8 @@ import {
   Eye,
   EyeOff,
   GitBranch,
-  Map as MapIcon,
   Minimize2,
   MousePointer2,
-  Network,
   PanelLeft,
   PanelRight,
   Pause,
@@ -19,15 +17,7 @@ import { TRANSLATIONS } from '../i18n/translations';
 import { ClockPopoverButton } from './ClockPopoverButton';
 import type { ToolMode } from '../types/transit';
 
-export function FullscreenToolbar({
-  onExit,
-  schematicView = false,
-  onToggleSchematic,
-}: {
-  onExit: () => void;
-  schematicView?: boolean;
-  onToggleSchematic?: () => void;
-}) {
+export function FullscreenToolbar({ onExit }: { onExit: () => void }) {
   const language = useTransitStore((s) => s.language);
   const toolMode = useTransitStore((s) => s.toolMode);
   const showWaypoints = useTransitStore((s) => s.showWaypoints);
@@ -110,25 +100,6 @@ export function FullscreenToolbar({
       </button>
 
       <ClockPopoverButton compact />
-
-      {onToggleSchematic && (
-        <button
-          type="button"
-          className={`mp-icon-btn ${schematicView ? 'is-on' : ''}`}
-          onClick={onToggleSchematic}
-          title={
-            language === 'th'
-              ? schematicView
-                ? 'แผนที่จริง'
-                : 'แผนผัง'
-              : schematicView
-                ? 'Real map'
-                : 'Schematic'
-          }
-        >
-          {schematicView ? <MapIcon size={14} /> : <Network size={14} />}
-        </button>
-      )}
 
       <button
         type="button"

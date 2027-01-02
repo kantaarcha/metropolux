@@ -1,5 +1,5 @@
-export const APP_VERSION = 'v0.50.27';
-export const CURRENT_PATCH = 'PATCH 50AB';
+export const APP_VERSION = 'v0.50.28';
+export const CURRENT_PATCH = 'PATCH 50AC';
 
 export interface PatchEntry {
   patch: string;
@@ -11,6 +11,22 @@ export interface PatchEntry {
 }
 
 export const CHANGELOG: PatchEntry[] = [
+  {
+    patch: 'PATCH 50AC',
+    version: 'v0.50.28',
+    titleTh: 'ถอดโหมดแผนผังรถไฟฟ้า (Schematic Map) และแก้ปัญหาอาการกระตุก/หน่วงเมื่อมีขบวนและหมุดจำนวนมาก',
+    titleEn: 'Remove Schematic Map view & fix major lag with many vehicles and station pins',
+    notesTh: [
+      'นำโหมดแผนผัง (SchematicMap) ปุ่มสลับใน TopBar/FullscreenToolbar และฟิลด์ schematicCoord ออกเรียบร้อยแล้ว (ยังคงฟีเจอร์สถานีกลางสายรถไฟเป็นผ่านไม่จอดโดยอัตโนมัติไว้)',
+      'แก้คอขวดหลักใน TransitMap ที่ทำให้หน่วง: เลิกผูก clockMinutes โดยตรงกับ useEffect ของเส้นทาง/ทางเชื่อมและหมุดสถานี (เปลี่ยนเป็น stationOpenSig ที่อัปเดตเฉพาะตอนสถานีเวลาเปิด–ปิดพิเศษเปลี่ยนสถานะจริงเท่านั้น)',
+      'เลิก clear lineGeomCache ทุกนาทีจำลอง, เพิ่ม trainTripCache เพื่อไม่คำนวณตารางเวลา/ความคลาดเคลื่อนรถไฟซ้ำทุกเฟรม, ทำดัชนี passingByStation แบบ O(L+S) และจำกัดการอัปโหลด GeoJSON ขบวนรถเป็น ~30fps (หยุดอัปโหลดเมื่อกด Pause และคง 60fps ตอนติดตามคันรถ)',
+    ],
+    notesEn: [
+      'Removed SchematicMap view, toggle buttons in TopBar/FullscreenToolbar, and schematicCoord field (keeping default pass-through intermediate train stations)',
+      'Eliminated per-second full-map GeoJSON rebuilds and DOM marker passes by subscribing only to custom-hours stationOpenSig instead of raw clockMinutes',
+      'Kept lineGeomCache hot across clock ticks, added trainTripCache for resolved train schedules/variance, indexed passing lines in O(L+S), and skipped idle vehicle GeoJSON uploads (throttled to ~30fps when not following, 60fps while following)',
+    ],
+  },
   {
     patch: 'PATCH 50AB',
     version: 'v0.50.27',

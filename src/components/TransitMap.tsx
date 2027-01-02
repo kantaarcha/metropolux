@@ -689,7 +689,17 @@ export function TransitMap() {
   const lines = useTransitStore((s) => s.lines);
   const stations = useTransitStore((s) => s.stations);
   const transfers = useTransitStore((s) => s.transfers);
-  const clockMinutes = useTransitStore((s) => s.clockMinutes);
+  // PATCH 50AC: Subscribe only to closed/open status of custom-hours stations so TransitMap
+  // does NOT re-render and rebuild all GeoJSON layers / DOM markers on every 1s clock tick.
+  const stationOpenSig = useTransitStore((s) => {
+    let sig = '';
+    for (const st of Object.values(s.stations)) {
+      if (st.serviceStatus === 'custom') {
+        sig += isStationOpenAt(st, s.clockMinutes) ? '1' : '0';
+      }
+    }
+    return sig;
+  });
   const activeLineId = useTransitStore((s) => s.activeLineId);
   const selectedStationIds = useTransitStore((s) => s.selectedStationIds);
 
@@ -971,7 +981,8 @@ export function TransitMap() {
       ensureLineLayers(map, theme);
       const source = map.getSource(LINES_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (source) {
-        source.setData(buildLinesGeoJSON(lines, stations, modeFilters, clockMinutes, activeLineId));
+        const curClock = useTransitStore.getState().clockMinutes;
+        source.setData(buildLinesGeoJSON(lines, stations, modeFilters, curClock, activeLineId));
       }
       const trSource = map.getSource(TRANSFERS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
       if (trSource) {
@@ -980,7 +991,7 @@ export function TransitMap() {
     } catch {
       // Wait for upcoming style.load event to rebuild layers
     }
-  }, [lines, stations, transfers, modeFilters, theme, clockMinutes, activeLineId]);
+  }, [lines, stations, transfers, modeFilters, theme, stationOpenSig, activeLineId]);
 
   // Station & Auto-Interchange markers with SMART bilingual label decluttering, viewport culling & zoom LOD
   useEffect(() => {
@@ -1001,12 +1012,21 @@ export function TransitMap() {
     const minLat = bounds.getSouth() - latPad;
     const maxLat = bounds.getNorth() + latPad;
 
-    // Identify terminus stations for slightly higher label priority
+    // Identify terminus stations and pre-index passing lines in O(L + S)
     const terminusIds = new Set<string>();
+    const passingByStation = new Map<string, TransitLine[]>();
     Object.values(lines).forEach((line) => {
-      if (!isLineShown(line, modeFilters)) return;
       const ids = getLineStationIds(line);
-      if (ids.length > 0) {
+      const uniqueIds = new Set(ids);
+      uniqueIds.forEach((sid) => {
+        let list = passingByStation.get(sid);
+        if (!list) {
+          list = [];
+          passingByStation.set(sid, list);
+        }
+        list.push(line);
+      });
+      if (isLineShown(line, modeFilters) && ids.length > 0) {
         terminusIds.add(ids[0]);
         terminusIds.add(ids[ids.length - 1]);
       }
@@ -1022,7 +1042,7 @@ export function TransitMap() {
         ) {
           return null;
         }
-        const allPassingLines = getLinesPassingStation(lines, station.id);
+        const allPassingLines = passingByStation.get(station.id) ?? [];
         const passingLines = allPassingLines.filter((l) =>
           isLineShown(l, modeFilters)
         );
@@ -1166,7 +1186,7 @@ export function TransitMap() {
         }
       }
 
-      const isClosed = !isStationOpenAt(station, clockMinutes);
+      const isClosed = !isStationOpenAt(station, useTransitStore.getState().clockMinutes);
       const closedPill = isClosed
         ? `<span class="mp-closed-pill">${language === 'th' ? 'ปิด' : 'Closed'}</span>`
         : '';
@@ -1252,7 +1272,7 @@ export function TransitMap() {
         existing.delete(id);
       }
     });
-  }, [stations, lines, modeFilters, selectedStationIds, language, viewportTick, clockMinutes]);
+  }, [stations, lines, modeFilters, selectedStationIds, language, viewportTick, stationOpenSig]);
 
   // Waypoint markers for both transit segments and transfer links (instant right-click delete)
   useEffect(() => {
@@ -1421,10 +1441,29 @@ export function TransitMap() {
       totalTravelMin: number;
       dwellIntervals: DwellInterval[] | null;
     };
+    type CachedTrainTrip = {
+      dirFracs: number[];
+      pDep: number;
+      resSched: ReturnType<typeof computeResolvedTripSchedule>;
+      vari: ReturnType<typeof computeTrainTripVariance>;
+      dirSkippedFlags: boolean[];
+    };
     const lineGeomCache = new Map<string, CachedLineGeom>();
+    const trainTripCache = new Map<string, CachedTrainTrip>();
     let cacheLinesRef: typeof lines | null = null;
     let cacheStationsRef: typeof stations | null = null;
-    let cacheClockInt = -1;
+    let cacheOpenSig = '';
+    let cacheDay = -1;
+    let cacheSeed = -1;
+    let cacheSimEnabled = false;
+    let lastVehPushTs = 0;
+    let lastPushClock = -1;
+    let lastPushZoom = -1;
+    let lastPushDay = -1;
+    let lastPushSeed = -1;
+    let lastPushSimEnabled = false;
+    let lastPushFollowKey: string | null = null;
+    let lastPushFiltersRef: typeof modeFilters | null = null;
 
     const step = (now: number) => {
       const dt = Math.min(0.1, (now - lastTs) / 1000);
@@ -1432,16 +1471,32 @@ export function TransitMap() {
 
       const map = mapRef.current;
       const state = useTransitStore.getState();
-      const clockInt = Math.floor(state.clockMinutes);
-      if (
+      let openSig = '';
+      for (const st of Object.values(state.stations)) {
+        if (st.serviceStatus === 'custom') {
+          openSig += isStationOpenAt(st, state.clockMinutes) ? '1' : '0';
+        }
+      }
+      const geomDirty =
         state.lines !== cacheLinesRef ||
         state.stations !== cacheStationsRef ||
-        clockInt !== cacheClockInt
-      ) {
+        openSig !== cacheOpenSig;
+      if (geomDirty) {
         lineGeomCache.clear();
+        trainTripCache.clear();
         cacheLinesRef = state.lines;
         cacheStationsRef = state.stations;
-        cacheClockInt = clockInt;
+        cacheOpenSig = openSig;
+      }
+      if (
+        state.dayOfWeek !== cacheDay ||
+        state.trainSimSeed !== cacheSeed ||
+        state.trainSimEnabled !== cacheSimEnabled
+      ) {
+        trainTripCache.clear();
+        cacheDay = state.dayOfWeek;
+        cacheSeed = state.trainSimSeed;
+        cacheSimEnabled = state.trainSimEnabled;
       }
 
       // Sync silky-smooth 60fps clock directly with state.clockMinutes (snaps on slider scrub)
@@ -1465,7 +1520,34 @@ export function TransitMap() {
         smoothClockMin = ((smoothClockMin + dt * state.simSpeed) % 1440 + 1440) % 1440;
       }
 
-      if (map && map.getStyle()) {
+      const followStatePre = useFollowStore.getState();
+      const curZoom = map ? map.getZoom() : -1;
+      const inputsChanged =
+        geomDirty ||
+        state.modeFilters !== lastPushFiltersRef ||
+        state.dayOfWeek !== lastPushDay ||
+        state.trainSimSeed !== lastPushSeed ||
+        state.trainSimEnabled !== lastPushSimEnabled ||
+        followStatePre.followedVehicleKey !== lastPushFollowKey ||
+        Boolean(followStatePre.pendingNearest) ||
+        Math.abs(smoothClockMin - lastPushClock) > 0.0005 ||
+        Math.abs(curZoom - lastPushZoom) > 0.08;
+      // Keep 60fps while following a vehicle; cap normal GeoJSON uploads at ~30fps to cut GPU/worker lag
+      const minIntervalMs = followStatePre.followedVehicleKey ? 16 : 33;
+      const shouldPushVehicles =
+        Boolean(map && map.getStyle()) &&
+        (inputsChanged || state.isPlaying) &&
+        (geomDirty || Boolean(followStatePre.pendingNearest) || now - lastVehPushTs >= minIntervalMs);
+
+      if (shouldPushVehicles && map) {
+        lastVehPushTs = now;
+        lastPushClock = smoothClockMin;
+        lastPushZoom = curZoom;
+        lastPushDay = state.dayOfWeek;
+        lastPushSeed = state.trainSimSeed;
+        lastPushSimEnabled = state.trainSimEnabled;
+        lastPushFollowKey = followStatePre.followedVehicleKey;
+        lastPushFiltersRef = state.modeFilters;
         const existing = vehicleMarkersRef.current;
         const validKeys = new Set<string>();
         const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
@@ -1619,67 +1701,74 @@ export function TransitMap() {
               let liveDelayMin = tr.delayMinutes;
 
               if (line.mode === 'train') {
-                const fullTrip = line.customTrips?.find((ct) => ct.id === tr.tripId);
-                const dirOrderedIds = tr.goingForward
-                  ? geom.orderedIds
-                  : [...geom.orderedIds].reverse();
-                const dirFracs = tr.goingForward
-                  ? stationFracs
-                  : [...stationFracs].reverse().map((f) => 1 - f);
-                const pDep = parseHHMMToMinutes(tr.departTime);
-                const pArr = parseHHMMToMinutes(tr.arriveTime);
-                if (fullTrip && pDep !== null && dirOrderedIds.length >= 2) {
-                  const sDur =
-                    pArr !== null
-                      ? pArr >= pDep
-                        ? pArr - pDep
-                        : pArr + 1440 - pDep
-                      : totalTravelMin;
-                  const skipSet = new Set(line.skippedStationIds ?? []);
-                  const rawOffs = dirOrderedIds.map((sid, i) => {
-                    const rOff = computeStationOffsetMin(
-                      line,
-                      state.stations,
+                let cached = trainTripCache.get(key);
+                if (!cached) {
+                  const fullTrip = line.customTrips?.find((ct) => ct.id === tr.tripId);
+                  const dirOrderedIds = tr.goingForward
+                    ? geom.orderedIds
+                    : [...geom.orderedIds].reverse();
+                  const dirFracs = tr.goingForward
+                    ? stationFracs
+                    : [...stationFracs].reverse().map((f) => 1 - f);
+                  const pDep = parseHHMMToMinutes(tr.departTime);
+                  const pArr = parseHHMMToMinutes(tr.arriveTime);
+                  if (fullTrip && pDep !== null && dirOrderedIds.length >= 2) {
+                    const sDur =
+                      pArr !== null
+                        ? pArr >= pDep
+                          ? pArr - pDep
+                          : pArr + 1440 - pDep
+                        : totalTravelMin;
+                    const skipSet = new Set(line.skippedStationIds ?? []);
+                    const rawOffs = dirOrderedIds.map((sid, i) => {
+                      const rOff = computeStationOffsetMin(
+                        line,
+                        state.stations,
+                        dirOrderedIds,
+                        sid,
+                        profile,
+                        i
+                      );
+                      const f = i / Math.max(1, dirOrderedIds.length - 1);
+                      return Math.round(Math.min(sDur, Math.max(rOff, f * sDur)));
+                    });
+                    const dMins = dirOrderedIds.map((sid, i) => {
+                      const isTerm = i === 0 || i === dirOrderedIds.length - 1;
+                      const isSk = !isTerm && skipSet.has(sid);
+                      return Math.round(
+                        getEffectiveStationDwellMin(state.stations[sid], line, isTerm, isSk, profile)
+                      );
+                    });
+                    const resSched = computeResolvedTripSchedule(
                       dirOrderedIds,
-                      sid,
-                      profile,
-                      i
+                      rawOffs,
+                      dMins,
+                      pDep,
+                      fullTrip.stationTimes,
+                      skipSet
                     );
-                    const f = i / Math.max(1, dirOrderedIds.length - 1);
-                    return Math.round(Math.min(sDur, Math.max(rOff, f * sDur)));
-                  });
-                  const dMins = dirOrderedIds.map((sid, i) => {
-                    const isTerm = i === 0 || i === dirOrderedIds.length - 1;
-                    const isSk = !isTerm && skipSet.has(sid);
-                    return Math.round(
-                      getEffectiveStationDwellMin(state.stations[sid], line, isTerm, isSk, profile)
+                    const vari = computeTrainTripVariance(
+                      fullTrip,
+                      dirOrderedIds,
+                      state.dayOfWeek,
+                      state.trainSimSeed,
+                      state.trainSimEnabled
                     );
-                  });
-                  const resSched = computeResolvedTripSchedule(
-                    dirOrderedIds,
-                    rawOffs,
-                    dMins,
-                    pDep,
-                    fullTrip.stationTimes,
-                    skipSet
-                  );
-                  const vari = computeTrainTripVariance(
-                    fullTrip,
-                    dirOrderedIds,
-                    state.dayOfWeek,
-                    state.trainSimSeed,
-                    state.trainSimEnabled
-                  );
-                  const dirSkippedFlags = dirOrderedIds.map(
-                    (sid, i) => i > 0 && i < dirOrderedIds.length - 1 && skipSet.has(sid)
-                  );
+                    const dirSkippedFlags = dirOrderedIds.map(
+                      (sid, i) => i > 0 && i < dirOrderedIds.length - 1 && skipSet.has(sid)
+                    );
+                    cached = { dirFracs, pDep, resSched, vari, dirSkippedFlags };
+                    trainTripCache.set(key, cached);
+                  }
+                }
+                if (cached) {
                   const livePos = resolveLiveTrainPosition(
                     smoothClockMin,
-                    dirFracs,
-                    resSched,
-                    vari,
-                    pDep,
-                    dirSkippedFlags
+                    cached.dirFracs,
+                    cached.resSched,
+                    cached.vari,
+                    cached.pDep,
+                    cached.dirSkippedFlags
                   );
                   if (livePos) {
                     trU = tr.goingForward ? livePos.dirU : 1 - livePos.dirU;

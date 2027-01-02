@@ -104,8 +104,6 @@ export interface Station {
   customBannerLabel?: string;
   /** Optional line IDs hidden from this station's LED/TTS board (PATCH 42B) */
   boardHiddenLineIds?: string[];
-  /** Optional manual SVG schematic position [x, y] in 1400x900 canvas space (PATCH 50AB) */
-  schematicCoord?: LngLat;
 }
 
 export const MAX_VEHICLES_PER_LINE = 60;

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { TopBar } from './components/TopBar';
 import { LineSidebar } from './components/LineSidebar';
 import { TransitMap } from './components/TransitMap';
-import { SchematicMap } from './components/SchematicMap';
 import { RouteInspector } from './components/RouteInspector';
 import { StationCard } from './components/StationCard';
 import { NetworkLegend } from './components/NetworkLegend';
@@ -42,7 +41,6 @@ export function App() {
   const setIsFullscreen = useTransitStore((s) => s.setIsFullscreen);
 
   const [landingOpen, setLandingOpen] = useState(true);
-  const [schematicView, setSchematicView] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cloudOpen, setCloudOpen] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncState>('idle');
@@ -246,11 +244,6 @@ export function App() {
           onOpenCloudSync={() => setCloudOpen(true)}
           onOpenLanding={() => setLandingOpen(true)}
           cloudSyncStatus={cloudSyncStatus}
-          schematicView={schematicView}
-          onToggleSchematic={() => {
-            setSchematicView((v) => !v);
-            triggerMapResize();
-          }}
         />
       )}
       <main className="mp-workspace">
@@ -260,17 +253,8 @@ export function App() {
           </div>
         )}
         <div className="mp-center-stage">
-          {schematicView ? <SchematicMap /> : <TransitMap />}
-          {isFullscreen && (
-            <FullscreenToolbar
-              onExit={exitFullscreen}
-              schematicView={schematicView}
-              onToggleSchematic={() => {
-                setSchematicView((v) => !v);
-                triggerMapResize();
-              }}
-            />
-          )}
+          <TransitMap />
+          {isFullscreen && <FullscreenToolbar onExit={exitFullscreen} />}
           <NetworkLegend />
           <MultiSelectBar />
           <VehicleFollowCard />
